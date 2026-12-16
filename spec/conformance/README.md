@@ -8,7 +8,7 @@ TLC explores three finite abstractions. Each has one initial state and explicit 
 | --- | --- |
 | [Delegation](../formal/Delegation.tla) | One parent, one read-only child, three budget units, release and revocation |
 | [Agreement](../formal/Agreement.tla) | Two parties, one offer, one possible counteroffer, either acceptance order |
-| [Dispatch](../formal/Dispatch.tla) | One reservation, dispatch, cancellation, unknown result and reconciliation |
+| [Dispatch](../formal/Dispatch.tla) | Dispatch approval before or after reservation, cancellation, unknown result and reconciliation |
 
 Run `python3 tools/formal.py` to model-check and regenerate the JSONL fixtures. Run with `--check` to compare with the committed files. The exporter reads the action-labelled DOT graph produced by TLC 2.19. It chooses a shortest path to each reachable state and appends each outgoing labelled action, excluding the explicit stuttering action. The resulting paths exercise all exported action edges. Rust tests replay those paths through the actual stores and compare the projected final states with TLC. Run `cargo test --workspace replay_` to isolate the replay tests.
 

@@ -699,30 +699,9 @@ impl InformationSpace {
             if &m.command.purpose != purpose {
                 continue;
             }
-            let Some(sender) = gate.registry.representative(&m.command.sender) else {
+            let Some((text, attribution)) = self.delivery(gate, recipient, m) else {
                 continue;
             };
-            let Ok((text, attribution, authority, policies)) =
-                self.outbound(gate, &sender.actor, &m.command)
-            else {
-                continue;
-            };
-            if authority != m.authority || policies != m.policies {
-                continue;
-            }
-            if Self::access(
-                gate,
-                caller,
-                recipient,
-                Operation::Read,
-                BTreeSet::from([m.command.resource.clone()]),
-                BTreeSet::new(),
-                purpose,
-            )
-            .is_err()
-            {
-                continue;
-            }
             bytes = bytes.checked_add(text.len()).ok_or(Error::Limit)?;
             if bytes > self.limits.context_bytes {
                 break;
@@ -731,7 +710,7 @@ impl InformationSpace {
             projection.push(MessageProjection {
                 id: ObjectId(format!("delivery.{}.{}", recipient.0, sequence)),
                 sequence,
-                sender: sender.id.clone(),
+                sender: m.command.sender.clone(),
                 principal: m.principal.clone(),
                 route: m.command.route.clone(),
                 text,
@@ -741,9 +720,69 @@ impl InformationSpace {
         Ok(projection)
     }
 
-    /// Consume exactly the next stable sequence. Hidden/revoked deliveries can
-    /// be retired by the host without revealing their body. Repeated consumption
-    /// cannot repeat any effect; out-of-order acknowledgements are rejected.
+    // Always evaluate visibility for the delivery's own purpose. Filtering
+    // an inbox by a different purpose must never make readable mail disposable.
+    fn delivery(
+        &self,
+        gate: &InformationGate<'_>,
+        recipient: &RepresentativeId,
+        message: &Message,
+    ) -> Option<(String, Attribution)> {
+        let command = &message.command;
+        let reader = gate.registry.representative(recipient)?;
+        Self::access(
+            gate,
+            &reader.actor,
+            recipient,
+            Operation::Read,
+            BTreeSet::from([command.resource.clone()]),
+            BTreeSet::new(),
+            &command.purpose,
+        )
+        .ok()?;
+        let sender = gate.registry.representative(&command.sender)?;
+        let (text, attribution, authority, policies) =
+            self.outbound(gate, &sender.actor, command).ok()?;
+        (authority == message.authority && policies == message.policies)
+            .then_some((text, attribution))
+    }
+
+    /// Host-only cleanup when a mailbox has no visible delivery to acknowledge.
+    /// Permanently retire the hidden prefix without returning any message bodies.
+    /// Call only when the host intends to discard currently unavailable mail.
+    pub fn retire_hidden(
+        &mut self,
+        gate: &InformationGate<'_>,
+        recipient: &RepresentativeId,
+    ) -> Result<usize, Error> {
+        self.time(gate)?;
+        gate.registry
+            .chain(recipient, gate.authority, gate.now, true)?;
+        let Some(mailbox) = self.messaging.mailboxes.get(recipient) else {
+            return Ok(0);
+        };
+        let start = usize::try_from(mailbox.consumed).map_err(|_| Error::Limit)?;
+        let mut end = start;
+        for id in mailbox.messages.get(start..).ok_or(Error::Invalid)? {
+            let message = self.messaging.messages.get(id).ok_or(Error::Invalid)?;
+            if self.delivery(gate, recipient, message).is_some() {
+                break;
+            }
+            end = end.checked_add(1).ok_or(Error::Limit)?;
+        }
+        if end != start {
+            self.messaging
+                .mailboxes
+                .get_mut(recipient)
+                .ok_or(Error::Invalid)?
+                .consumed = u64::try_from(end).map_err(|_| Error::Limit)?;
+            self.clock = gate.now.clone();
+        }
+        end.checked_sub(start).ok_or(Error::Invalid)
+    }
+
+    /// Acknowledge the next visible sequence. Only hidden deliveries for the
+    /// same purpose may precede it. Repeated acknowledgements have no effect.
     pub fn consume(
         &mut self,
         gate: &InformationGate<'_>,
@@ -771,29 +810,26 @@ impl InformationSpace {
         if sequence <= mailbox.consumed {
             return Ok(());
         }
-        if sequence != mailbox.consumed.checked_add(1).ok_or(Error::Limit)?
-            || sequence > mailbox.messages.len() as u64
-        {
-            return Err(Error::Stale);
-        }
-        let index = usize::try_from(mailbox.consumed).map_err(|_| Error::Limit)?;
-        let message = self
-            .messaging
+        let start = usize::try_from(mailbox.consumed).map_err(|_| Error::Limit)?;
+        let end = usize::try_from(sequence).map_err(|_| Error::Stale)?;
+        let (last, preceding) = mailbox
             .messages
-            .get(mailbox.messages.get(index).ok_or(Error::Stale)?)
-            .ok_or(Error::Denied)?;
-        if &message.command.purpose != purpose {
+            .get(start..end)
+            .and_then(|ids| ids.split_last())
+            .ok_or(Error::Stale)?;
+        for id in preceding {
+            let message = self.messaging.messages.get(id).ok_or(Error::Invalid)?;
+            if &message.command.purpose != purpose
+                || self.delivery(gate, recipient, message).is_some()
+            {
+                return Err(Error::Stale);
+            }
+        }
+        let message = self.messaging.messages.get(last).ok_or(Error::Invalid)?;
+        if &message.command.purpose != purpose || self.delivery(gate, recipient, message).is_none()
+        {
             return Err(Error::Denied);
         }
-        Self::access(
-            gate,
-            caller,
-            recipient,
-            Operation::Read,
-            BTreeSet::from([message.command.resource.clone()]),
-            BTreeSet::new(),
-            purpose,
-        )?;
         self.messaging
             .mailboxes
             .get_mut(recipient)

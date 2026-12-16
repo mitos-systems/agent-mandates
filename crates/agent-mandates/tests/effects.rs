@@ -5,7 +5,8 @@ use support::*;
 
 #[test]
 fn exact_human_approval_cannot_be_replaced_by_actor_or_changed_payload() {
-    let (registry, authority, mut book, mut policy) = fixture(true);
+    let (registry, authority, mut book, mut policy) =
+        fixture(&[Operation::Commit, Operation::Dispatch]);
     let now = time(2);
     let gate = EffectGate {
         registry: &registry,
@@ -78,7 +79,7 @@ fn exact_human_approval_cannot_be_replaced_by_actor_or_changed_payload() {
 
 #[test]
 fn sibling_reservations_share_capacity_and_failed_admission_is_atomic() {
-    let (registry, authority, mut book, policy) = fixture(false);
+    let (registry, authority, mut book, policy) = fixture(&[]);
     let now = time(2);
     let gate = EffectGate {
         registry: &registry,
@@ -112,7 +113,7 @@ fn sibling_reservations_share_capacity_and_failed_admission_is_atomic() {
 
 #[test]
 fn unknown_delivery_survives_restart_and_revocation_without_repeat_dispatch() {
-    let (mut registry, authority, mut book, policy) = fixture(false);
+    let (mut registry, authority, mut book, policy) = fixture(&[]);
     let now = time(2);
     let gate = EffectGate {
         registry: &registry,
@@ -201,7 +202,7 @@ fn unknown_delivery_survives_restart_and_revocation_without_repeat_dispatch() {
 
 #[test]
 fn changed_mandate_and_missing_commit_capability_block_effects() {
-    let (mut registry, authority, mut book, policy) = fixture(false);
+    let (mut registry, authority, mut book, policy) = fixture(&[]);
     let now = time(2);
     let gate = EffectGate {
         registry: &registry,
@@ -262,7 +263,7 @@ fn changed_mandate_and_missing_commit_capability_block_effects() {
 
 #[test]
 fn definite_failure_releases_resources_and_wrong_connector_cannot_claim_delivery() {
-    let (registry, authority, mut book, policy) = fixture(false);
+    let (registry, authority, mut book, policy) = fixture(&[]);
     let now = time(2);
     let gate = EffectGate {
         registry: &registry,
@@ -316,7 +317,7 @@ fn replay_dispatch_model() {
     use serde_json::{Value, json};
     for line in include_str!("fixtures/Dispatch.jsonl").lines() {
         let case: Value = serde_json::from_str(line).unwrap();
-        let (registry, authority, mut book, policy) = fixture(false);
+        let (registry, authority, mut book, policy) = fixture(&[Operation::Dispatch]);
         let now = time(2);
         let gate = EffectGate {
             registry: &registry,
@@ -331,6 +332,11 @@ fn replay_dispatch_model() {
         for event in case["events"].as_array().unwrap() {
             let p = &record.action.pin;
             record = match event.as_str().unwrap() {
+                "Approve" => {
+                    let review = book.review(&gate, &human(), &p.id).unwrap();
+                    book.approve(&gate, &human(), review).unwrap();
+                    book.host_record(&p.id).cloned()
+                }
                 "Commit" => book.commit(&gate, &actor, p),
                 "Send" => book.begin_dispatch(&gate, &actor, p),
                 "Cancel" => book.cancel(&registry, &authority, &now, &human(), p),
@@ -359,7 +365,12 @@ fn replay_dispatch_model() {
         }
         let available = book.available(&"owner".into(), &"slots".into()).unwrap();
         assert!(matches!(available, 2 | 5));
-        let actual = json!({"attempts":record.action.attempts, "phase":record.action.state,"held":available==2});
+        let actual = json!({
+            "attempts": record.action.attempts,
+            "phase": record.action.state,
+            "held": available == 2,
+            "approved": record.approval.is_some()
+        });
         assert_eq!(actual, case["expected"], "{line}");
         if record.action.attempts > 0 {
             let before = book.clone();
@@ -370,4 +381,44 @@ fn replay_dispatch_model() {
             assert_eq!(book, before);
         }
     }
+}
+
+#[test]
+fn dispatch_only_approval_can_follow_a_commitment() {
+    let (registry, authority, mut book, policy) = fixture(&[Operation::Dispatch]);
+    let now = time(2);
+    let gate = EffectGate {
+        registry: &registry,
+        authority: &authority,
+        now: &now,
+        policy: &policy,
+    };
+    let actor = "agent-a".into();
+    let planned = book
+        .plan(&gate, &actor, &"a".into(), "plan", &pin("decision"))
+        .unwrap();
+    let early_review = book
+        .review(&gate, &human(), &planned.action.pin.id)
+        .unwrap();
+    let committed = book.commit(&gate, &actor, &planned.action.pin).unwrap();
+    assert_eq!(
+        book.approve(&gate, &human(), early_review),
+        Err(Error::Stale)
+    );
+    assert_eq!(book.available(&"owner".into(), &"slots".into()), Ok(2));
+    assert_eq!(
+        book.begin_dispatch(&gate, &actor, &committed.action.pin),
+        Err(Error::Denied)
+    );
+    let review = book
+        .review(&gate, &human(), &committed.action.pin.id)
+        .unwrap();
+    book.approve(&gate, &human(), review.clone()).unwrap();
+    assert_eq!(book.approve(&gate, &human(), review), Err(Error::Invalid));
+    let sending = book
+        .begin_dispatch(&gate, &actor, &committed.action.pin)
+        .unwrap();
+    book.validate_dispatch(&gate, &actor, &sending.action.pin)
+        .unwrap();
+    assert_eq!(book.available(&"owner".into(), &"slots".into()), Ok(2));
 }

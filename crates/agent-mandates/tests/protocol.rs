@@ -1168,3 +1168,82 @@ fn replay_agreement_model() {
         );
     }
 }
+
+#[test]
+fn deliberation_withdrawal_replays_after_membership_ends() {
+    let mut f = Fixture::new(ExchangeProfile::Deliberation);
+    let cmd = ExchangeCommand::Withdraw {
+        expected: f.view("b").session.version,
+    };
+    let receipt = f.apply("b", "leave", cmd.clone()).unwrap();
+    let before = (f.book.clone(), f.info.clone());
+    assert_eq!(f.apply("b", "leave", cmd.clone()), Ok(receipt));
+    assert_eq!(f.apply("b", "another", cmd), Err(Error::Denied));
+    assert_eq!((f.book, f.info), before);
+}
+
+#[test]
+fn unreadable_delivery_does_not_block_the_next_visible_sequence() {
+    let mut f = Fixture::new(ExchangeProfile::Bilateral);
+    f.source("test", 1, "example".into());
+    for (id, resource) in [("one", "private-a"), ("two", "shared")] {
+        f.with(|_, i, g| {
+            i.send(
+                g,
+                &actor("a"),
+                id,
+                SendMessage {
+                    id: id.into(),
+                    sender: "a".into(),
+                    recipients: members(&["b"]),
+                    resource: resource.into(),
+                    purpose: "exchange".into(),
+                    route: MessageRoute::SharedContribution,
+                    content: OutboundContent::Source(pin("test", 1)),
+                },
+            )
+        })
+        .unwrap();
+    }
+    f.with(|_, i, g| {
+        let recipient = "b".into();
+        let purpose = "exchange".into();
+        i.consume(g, &actor("b"), &recipient, &purpose, 1).unwrap();
+        let items = i.inbox(g, &actor("b"), &recipient, &purpose).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].sequence, 3);
+        assert_eq!(
+            i.consume(g, &actor("b"), &recipient, &purpose, 2),
+            Err(Error::Denied)
+        );
+        assert_eq!(i.consume(g, &actor("b"), &recipient, &purpose, 3), Ok(()));
+    });
+}
+
+#[test]
+fn strategy_offers_targeted_proposals_in_deliberation() {
+    let mut f = Fixture::new(ExchangeProfile::Deliberation);
+    f.revise("a", |m| m.scope.recipients = BTreeSet::from(["b".into()]));
+    f.source("targeted", 1, "An alternative for B".into());
+    let input = f.with(|book, info, gate| {
+        let context = info
+            .prepare_context(gate, &actor("a"), &"a".into(), &"exchange".into(), vec![])
+            .unwrap();
+        book.strategy_input(info, gate, &actor("a"), &"session".into(), &context)
+            .unwrap()
+    });
+    f.apply(
+        "a",
+        "publish",
+        publish(
+            Version(1),
+            None,
+            ExchangeOperation::Propose,
+            &["b"],
+            "targeted",
+            vec![],
+        ),
+    )
+    .unwrap();
+    assert!(input.legal_operations.contains(&ExchangeOperation::Propose));
+}

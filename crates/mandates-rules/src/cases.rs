@@ -214,6 +214,7 @@ impl CaseWorkspace {
         verifier: Option<&dyn CaseEvidenceVerifier>,
         observation_verifier: Option<&dyn CaseObservationVerifier>,
     ) -> Result<Pin, Error> {
+        self.case_time(access.gate)?;
         let p = access.exchanges.case_publication(
             access.information,
             access.gate,
@@ -434,6 +435,7 @@ impl CaseWorkspace {
                 resolutions,
                 observation,
             });
+        self.governance_clock = Some(access.gate.now.clone());
         Ok(pin)
     }
 
@@ -509,7 +511,9 @@ impl CaseWorkspace {
     }
 
     pub fn view(&self, access: &CaseAccess<'_, '_>, pin: &Pin) -> Result<CaseArtifactView, Error> {
-        if !self.definitions.is_empty() {
+        if self.definitions.is_empty() {
+            self.case_time(access.gate)?;
+        } else {
             self.authorize_case(access)?;
         }
         let entry = self.entry(pin)?;

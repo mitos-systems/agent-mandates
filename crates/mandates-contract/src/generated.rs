@@ -1099,6 +1099,7 @@ pub struct DecisionCase {
     pub recommendations: Vec<Pin>,
     pub decisions: Vec<Pin>,
 }
+/// ExchangeBook enforces messages, query_count, queued and context_bytes. The host meters spend and controls retries, backoff and no_progress.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionLimits {

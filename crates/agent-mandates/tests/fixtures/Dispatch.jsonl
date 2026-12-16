@@ -1,10 +1,15 @@
-{"events": ["Cancel"], "expected": {"attempts": 0, "held": false, "phase": "Cancelled"}}
-{"events": ["Commit"], "expected": {"attempts": 0, "held": true, "phase": "Authorized"}}
-{"events": ["Commit", "Cancel"], "expected": {"attempts": 0, "held": false, "phase": "Cancelled"}}
-{"events": ["Commit", "Send"], "expected": {"attempts": 1, "held": true, "phase": "Dispatching"}}
-{"events": ["Commit", "Send", "Failure"], "expected": {"attempts": 1, "held": false, "phase": "Failed"}}
-{"events": ["Commit", "Send", "Success"], "expected": {"attempts": 1, "held": true, "phase": "Succeeded"}}
-{"events": ["Commit", "Send", "Unknown"], "expected": {"attempts": 1, "held": true, "phase": "UnknownDelivery"}}
-{"events": ["Commit", "Send", "Unknown", "Failure"], "expected": {"attempts": 1, "held": false, "phase": "Failed"}}
-{"events": ["Commit", "Send", "Unknown", "Success"], "expected": {"attempts": 1, "held": true, "phase": "Succeeded"}}
-{"events": ["Commit", "Send", "Unknown", "Unknown"], "expected": {"attempts": 1, "held": true, "phase": "UnknownDelivery"}}
+{"events": ["Approve"], "expected": {"approved": true, "attempts": 0, "held": false, "phase": "Planned"}}
+{"events": ["Cancel"], "expected": {"approved": false, "attempts": 0, "held": false, "phase": "Cancelled"}}
+{"events": ["Commit"], "expected": {"approved": false, "attempts": 0, "held": true, "phase": "Authorized"}}
+{"events": ["Approve", "Cancel"], "expected": {"approved": true, "attempts": 0, "held": false, "phase": "Cancelled"}}
+{"events": ["Approve", "Commit"], "expected": {"approved": true, "attempts": 0, "held": true, "phase": "Authorized"}}
+{"events": ["Commit", "Approve"], "expected": {"approved": true, "attempts": 0, "held": true, "phase": "Authorized"}}
+{"events": ["Commit", "Cancel"], "expected": {"approved": false, "attempts": 0, "held": false, "phase": "Cancelled"}}
+{"events": ["Approve", "Commit", "Cancel"], "expected": {"approved": true, "attempts": 0, "held": false, "phase": "Cancelled"}}
+{"events": ["Approve", "Commit", "Send"], "expected": {"approved": true, "attempts": 1, "held": true, "phase": "Dispatching"}}
+{"events": ["Approve", "Commit", "Send", "Failure"], "expected": {"approved": true, "attempts": 1, "held": false, "phase": "Failed"}}
+{"events": ["Approve", "Commit", "Send", "Success"], "expected": {"approved": true, "attempts": 1, "held": true, "phase": "Succeeded"}}
+{"events": ["Approve", "Commit", "Send", "Unknown"], "expected": {"approved": true, "attempts": 1, "held": true, "phase": "UnknownDelivery"}}
+{"events": ["Approve", "Commit", "Send", "Unknown", "Failure"], "expected": {"approved": true, "attempts": 1, "held": false, "phase": "Failed"}}
+{"events": ["Approve", "Commit", "Send", "Unknown", "Success"], "expected": {"approved": true, "attempts": 1, "held": true, "phase": "Succeeded"}}
+{"events": ["Approve", "Commit", "Send", "Unknown", "Unknown"], "expected": {"approved": true, "attempts": 1, "held": true, "phase": "UnknownDelivery"}}
