@@ -1,0 +1,15 @@
+[package]
+name = "mandates-rules"
+description = "Deterministic rules for mandates, negotiation, evidence and effects"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mandates-contract.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

@@ -1,0 +1,234 @@
+{
+  "AccessRequest": {
+    "doc": "One structured access/effect request. Text cannot add a resource or audience.",
+    "fields": {
+      "operation": "Operation",
+      "resources": "BTreeSet<ResourceRef>",
+      "recipients": "BTreeSet<PrincipalRef>",
+      "purpose": "Purpose",
+      "amounts": "BTreeMap<ResourceRef, u64>"
+    }
+  },
+  "Command": {
+    "variants": {
+      "Spawn": {
+        "actor": "CallerId",
+        "mandate": "Box<ExecutionMandate>"
+      },
+      "Transition": {
+        "id": "RepresentativeId",
+        "expected": "Version",
+        "to": "Lifecycle"
+      },
+      "Revise": {
+        "id": "RepresentativeId",
+        "expected": "Version",
+        "mandate": "Box<ExecutionMandate>"
+      },
+      "Prepare": {
+        "id": "RepresentativeId",
+        "expected": "Version",
+        "work": "ObjectId",
+        "context": "BTreeMap<ObjectId, Version>"
+      },
+      "Spend": {
+        "id": "RepresentativeId",
+        "expected": "Version",
+        "amount": "u64"
+      }
+    }
+  },
+  "OpenExchange": {
+    "doc": "Host-authored session configuration. Creation needs current issuance authority for `owner` and a current invitation mandate for `creator`.",
+    "fields": {
+      "id": "ObjectId",
+      "case": "Pin",
+      "owner": "PrincipalRef",
+      "creator": "RepresentativeId",
+      "participants": "BTreeSet<RepresentativeId>",
+      "profile": "ExchangeProfile",
+      "resource": "ResourceRef",
+      "purpose": "Purpose",
+      "policy": "Pin",
+      "expires_at": "TimePoint",
+      "limits": "SessionLimits"
+    }
+  },
+  "ExchangeCommand": {
+    "variants": {
+      "Join": {
+        "expected": "Version"
+      },
+      "Propose": {
+        "expected": "Version",
+        "counter": "bool",
+        "terms": "OfferTerms",
+        "expires_at": "TimePoint",
+        "dependencies": "Vec<Pin>",
+        "disclosure": "OutboundContent"
+      },
+      "Accept": {
+        "expected": "Version",
+        "proposal": "Pin"
+      },
+      "Reject": {
+        "expected": "Version",
+        "proposal": "Pin"
+      },
+      "Withdraw": {
+        "expected": "Version"
+      },
+      "Ask": {
+        "disclosure": "OutboundContent",
+        "recipients": "BTreeSet<RepresentativeId>"
+      },
+      "Disclose": {
+        "disclosure": "OutboundContent",
+        "recipients": "BTreeSet<RepresentativeId>"
+      },
+      "RequestAuthority": {
+        "expected": "Version",
+        "proposal": "Option<Pin>",
+        "needed": "Operation"
+      },
+      "Publish": {
+        "roster": "Version",
+        "object": "Option<Pin>",
+        "operation": "ExchangeOperation",
+        "recipients": "BTreeSet<RepresentativeId>",
+        "dependencies": "Vec<Pin>",
+        "disclosure": "OutboundContent"
+      }
+    }
+  },
+  "ExchangeRequest": {
+    "fields": {
+      "session": "ObjectId",
+      "representative": "RepresentativeId",
+      "mandate": "MandateBinding",
+      "command": "ExchangeCommand"
+    }
+  },
+  "HostExchangeCommand": {
+    "variants": {
+      "Membership": {
+        "expected_roster": "Version",
+        "participants": "BTreeSet<RepresentativeId>"
+      },
+      "Hold": {
+        "expected": "Version",
+        "hold": "Hold",
+        "enabled": "bool"
+      },
+      "Expire": {
+        "expected": "Version"
+      },
+      "ResolveAuthority": {
+        "request": "Pin",
+        "mandate": "MandateBinding",
+        "resume": "bool"
+      }
+    }
+  },
+  "SourceWrite": {
+    "fields": {
+      "pin": "Pin",
+      "resource": "ResourceRef",
+      "policy": "ObjectId",
+      "text": "String",
+      "dependencies": "Vec<Pin>",
+      "kind": "EvidenceKind"
+    }
+  },
+  "SendMessage": {
+    "fields": {
+      "id": "ObjectId",
+      "sender": "RepresentativeId",
+      "recipients": "BTreeSet<RepresentativeId>",
+      "resource": "ResourceRef",
+      "purpose": "Purpose",
+      "route": "MessageRoute",
+      "content": "OutboundContent"
+    }
+  },
+  "ReviewDraft": {
+    "fields": {
+      "pin": "Pin",
+      "representative": "RepresentativeId",
+      "recipients": "BTreeSet<RepresentativeId>",
+      "resource": "ResourceRef",
+      "purpose": "Purpose",
+      "route": "MessageRoute",
+      "text": "String",
+      "sources": "Vec<Pin>",
+      "attribution": "Attribution",
+      "expires_at": "TimePoint"
+    }
+  },
+  "InvestigationAction": {
+    "variants": {
+      "Start": null,
+      "Wait": {
+        "subscriptions": "Vec<Pin>",
+        "wake_at": "Option<TimePoint>"
+      },
+      "Resume": {
+        "through": "u64"
+      },
+      "Finish": {
+        "evidence": "Vec<Pin>"
+      },
+      "Fail": null,
+      "Cancel": null
+    }
+  },
+  "InvestigationCommand": {
+    "variants": {
+      "Open": {
+        "plan": "Pin"
+      },
+      "Advance": {
+        "task": "Pin",
+        "action": "InvestigationAction"
+      }
+    }
+  },
+  "InvestigationRequest": {
+    "fields": {
+      "representative": "RepresentativeId",
+      "key": "String",
+      "command": "InvestigationCommand"
+    }
+  },
+  "MakeDecision": {
+    "doc": "An explicit human submission, not an agent-publication or text-egress review.",
+    "fields": {
+      "review": "DecisionReview",
+      "rationale": "String",
+      "supersedes": "Option<Pin>"
+    }
+  },
+  "ExplanationRequest": {
+    "fields": {
+      "depth": "ExplanationDepth",
+      "terms": "BTreeSet<String>",
+      "explore": "Vec<Pin>"
+    }
+  },
+  "CaseDocument": {
+    "doc": "Exact JSON document disclosed through ExchangeCommand::Publish. References here name case artifacts; InformationSpace source lineage remains in the publication's separately checked context ticket.",
+    "fields": {
+      "artifact": "CaseArtifact",
+      "relationships": "Vec<Relationship>"
+    }
+  },
+  "CaseDefinition": {
+    "doc": "Authored by an authenticated issuer for the case owner. Header text is explicitly shared with the roster; private source text belongs in InformationSpace.",
+    "fields": {
+      "owner": "PrincipalRef",
+      "resource": "ResourceRef",
+      "purpose": "Purpose",
+      "header": "DecisionCase"
+    }
+  }
+}

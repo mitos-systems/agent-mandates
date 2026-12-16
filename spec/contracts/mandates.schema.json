@@ -1,0 +1,5732 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Mandates v1 requests",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AccessRequest"
+    },
+    {
+      "$ref": "#/$defs/Command"
+    },
+    {
+      "$ref": "#/$defs/OpenExchange"
+    },
+    {
+      "$ref": "#/$defs/ExchangeCommand"
+    },
+    {
+      "$ref": "#/$defs/ExchangeRequest"
+    },
+    {
+      "$ref": "#/$defs/HostExchangeCommand"
+    },
+    {
+      "$ref": "#/$defs/SourceWrite"
+    },
+    {
+      "$ref": "#/$defs/SendMessage"
+    },
+    {
+      "$ref": "#/$defs/ReviewDraft"
+    },
+    {
+      "$ref": "#/$defs/InvestigationAction"
+    },
+    {
+      "$ref": "#/$defs/InvestigationCommand"
+    },
+    {
+      "$ref": "#/$defs/InvestigationRequest"
+    },
+    {
+      "$ref": "#/$defs/MakeDecision"
+    },
+    {
+      "$ref": "#/$defs/ExplanationRequest"
+    },
+    {
+      "$ref": "#/$defs/CaseDocument"
+    },
+    {
+      "$ref": "#/$defs/CaseDefinition"
+    }
+  ],
+  "$defs": {
+    "PrincipalRef": {
+      "type": "string"
+    },
+    "CallerId": {
+      "type": "string"
+    },
+    "RepresentativeId": {
+      "type": "string"
+    },
+    "MandateId": {
+      "type": "string"
+    },
+    "ResourceRef": {
+      "type": "string"
+    },
+    "Purpose": {
+      "type": "string"
+    },
+    "ClockDomain": {
+      "type": "string"
+    },
+    "ObjectId": {
+      "type": "string"
+    },
+    "Version": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "Error": {
+      "enum": [
+        "Denied",
+        "Stale",
+        "Conflict",
+        "Invalid",
+        "Limit",
+        "Clock"
+      ]
+    },
+    "Operation": {
+      "type": "string",
+      "enum": [
+        "invite",
+        "join",
+        "reject",
+        "withdraw",
+        "request_authority",
+        "correct",
+        "challenge",
+        "read",
+        "disclose",
+        "inquire",
+        "contribute",
+        "interpret",
+        "assess",
+        "investigate",
+        "propose",
+        "accept",
+        "delegate",
+        "commit",
+        "dispatch"
+      ]
+    },
+    "EvidenceKind": {
+      "type": "string",
+      "enum": [
+        "Observation",
+        "Assertion",
+        "Inference",
+        "Hypothesis",
+        "ExpressedPreference",
+        "InferredPreference",
+        "Authority"
+      ]
+    },
+    "Relation": {
+      "type": "string",
+      "enum": [
+        "Consumes",
+        "Expects",
+        "DependsOn",
+        "Satisfies",
+        "ConflictsWith",
+        "Supports",
+        "Challenges",
+        "Resolves",
+        "DerivedFrom",
+        "Supersedes"
+      ]
+    },
+    "ExchangeProfile": {
+      "type": "string",
+      "enum": [
+        "Bilateral",
+        "Deliberation"
+      ]
+    },
+    "SessionState": {
+      "type": "string",
+      "enum": [
+        "Invited",
+        "Active",
+        "Agreed",
+        "Closed",
+        "Expired"
+      ]
+    },
+    "Hold": {
+      "type": "string",
+      "enum": [
+        "Authority",
+        "StaleInput",
+        "Policy",
+        "Reconciliation"
+      ]
+    },
+    "ExchangeOperation": {
+      "type": "string",
+      "enum": [
+        "Invite",
+        "Join",
+        "Ask",
+        "Disclose",
+        "Propose",
+        "Counterpropose",
+        "Accept",
+        "Reject",
+        "Withdraw",
+        "RequestAuthority",
+        "Contribute",
+        "Interpret",
+        "Correct",
+        "Challenge",
+        "Assess",
+        "RequestInvestigation"
+      ]
+    },
+    "AssessmentStatus": {
+      "type": "string",
+      "enum": [
+        "Support",
+        "ConditionalSupport",
+        "Objection",
+        "Abstention",
+        "Pending"
+      ]
+    },
+    "OriginKind": {
+      "type": "string",
+      "enum": [
+        "HumanIdea",
+        "HumanFraming",
+        "AgentSuggestion",
+        "Synthesis",
+        "Evidence",
+        "Validation",
+        "Correction"
+      ]
+    },
+    "Disagreement": {
+      "type": "string",
+      "enum": [
+        "Terminology",
+        "CausalMeaning",
+        "CompetingRequirements"
+      ]
+    },
+    "InvestigationMethod": {
+      "type": "string",
+      "enum": [
+        "PublicResearch",
+        "TechnicalTest",
+        "HumanInterview",
+        "HumanJudgment"
+      ]
+    },
+    "InvestigationState": {
+      "type": "string",
+      "enum": [
+        "Planned",
+        "Working",
+        "Waiting",
+        "Completed",
+        "Inconclusive",
+        "Failed",
+        "Stale",
+        "Cancelled"
+      ]
+    },
+    "ActionState": {
+      "type": "string",
+      "enum": [
+        "Planned",
+        "Authorized",
+        "Dispatching",
+        "Succeeded",
+        "Failed",
+        "UnknownDelivery",
+        "Cancelled"
+      ]
+    },
+    "Lifecycle": {
+      "type": "string",
+      "enum": [
+        "Created",
+        "Active",
+        "Paused",
+        "Completed",
+        "Cancelled",
+        "Expired",
+        "Revoked"
+      ]
+    },
+    "AuthorityRequestState": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Resumed",
+        "Declined",
+        "Stale"
+      ]
+    },
+    "HumanInteractionKind": {
+      "type": "string",
+      "enum": [
+        "Question",
+        "Exploration",
+        "Idea",
+        "Correction",
+        "ChangedPreference",
+        "NewEvidence"
+      ]
+    },
+    "MessageRoute": {
+      "type": "string",
+      "enum": [
+        "TargetedInquiry",
+        "SharedContribution"
+      ]
+    },
+    "ConsensusStatus": {
+      "type": "string",
+      "enum": [
+        "QualifiedConsensus",
+        "ConditionalConsensus",
+        "QuorumSupported",
+        "Blocked",
+        "Incomplete",
+        "Stale"
+      ]
+    },
+    "ResolutionFinding": {
+      "type": "string",
+      "enum": [
+        "Satisfied",
+        "Inconclusive",
+        "Refuted"
+      ]
+    },
+    "ExplanationDepth": {
+      "type": "string",
+      "enum": [
+        "Overview",
+        "Detailed"
+      ]
+    },
+    "InvalidationMode": {
+      "type": "string",
+      "enum": [
+        "Recompute",
+        "ReviewOnly"
+      ]
+    },
+    "CapacityCertainty": {
+      "type": "string",
+      "enum": [
+        "Confirmed",
+        "Estimated"
+      ]
+    },
+    "AllocationKind": {
+      "type": "string",
+      "enum": [
+        "Reservation",
+        "Allocation"
+      ]
+    },
+    "TimePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "value"
+      ],
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/ClockDomain"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operations",
+        "resources",
+        "recipients",
+        "purposes"
+      ],
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "uniqueItems": true
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "uniqueItems": true
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "AuthorityConstraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "not_before",
+        "amount_ceilings",
+        "approval_required"
+      ],
+      "properties": {
+        "not_before": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "amount_ceilings": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          }
+        },
+        "approval_required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "MandateBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MandateId"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "ExecutionMandate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "issuer",
+        "principal",
+        "representative",
+        "objective",
+        "scope",
+        "constraints",
+        "expires_at",
+        "issuance_version",
+        "delegation_depth",
+        "budget"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MandateId"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "issuer": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "constraints": {
+          "$ref": "#/$defs/AuthorityConstraints"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MandateBinding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "issuance_version": {
+          "$ref": "#/$defs/Version"
+        },
+        "delegation_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "Representative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "actor",
+        "principal",
+        "mandate",
+        "version",
+        "lifecycle",
+        "available_budget",
+        "spent"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "actor": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "mandate": {
+          "$ref": "#/$defs/ExecutionMandate"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/Lifecycle"
+        },
+        "available_budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "spent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "prepared": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreparedWork"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PreparedWork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "representative_version",
+        "authority_chain",
+        "context"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "representative_version": {
+          "$ref": "#/$defs/Version"
+        },
+        "authority_chain": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MandateBinding"
+          },
+          "uniqueItems": false
+        },
+        "context": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Version"
+          }
+        }
+      }
+    },
+    "PrincipalBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "spent"
+      ],
+      "properties": {
+        "available": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "spent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "Limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active_instances",
+        "active_per_principal",
+        "retained_instances",
+        "command_receipts",
+        "delegation_depth",
+        "context_refs",
+        "text_bytes",
+        "scope_entries"
+      ],
+      "properties": {
+        "active_instances": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "active_per_principal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "retained_instances": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "command_receipts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "delegation_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "context_refs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "text_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "scope_entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representative",
+        "version",
+        "affected"
+      ],
+      "properties": {
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "affected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ExchangeLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessions",
+        "receipts",
+        "participants",
+        "objects",
+        "text_bytes",
+        "dependencies"
+      ],
+      "properties": {
+        "sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "receipts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "participants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "objects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "text_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "dependencies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "OfferTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "terms",
+        "commitment_class",
+        "commitments"
+      ],
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/Pin"
+        },
+        "terms": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/TermValue"
+          }
+        },
+        "commitment_class": {
+          "type": "string"
+        },
+        "commitments": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            }
+          }
+        }
+      }
+    },
+    "ExchangeReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/Pin"
+        },
+        "object": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PendingAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "representative",
+        "mandate",
+        "needed",
+        "state"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "mandate": {
+          "$ref": "#/$defs/MandateBinding"
+        },
+        "proposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "needed": {
+          "$ref": "#/$defs/Operation"
+        },
+        "state": {
+          "$ref": "#/$defs/AuthorityRequestState"
+        }
+      }
+    },
+    "PublicOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "terms",
+        "participants",
+        "expires_at"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "terms": {
+          "$ref": "#/$defs/OfferTerms"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "PublicExchangeObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "author",
+        "operation",
+        "text",
+        "roster",
+        "stale_roster"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "author": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "operation": {
+          "$ref": "#/$defs/ExchangeOperation"
+        },
+        "text": {
+          "type": "string"
+        },
+        "roster": {
+          "$ref": "#/$defs/Version"
+        },
+        "stale_roster": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ExchangeStrategyInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exchange",
+        "context",
+        "legal_operations"
+      ],
+      "properties": {
+        "exchange": {
+          "$ref": "#/$defs/ExchangeProjection"
+        },
+        "context": {
+          "$ref": "#/$defs/ContextProjection"
+        },
+        "legal_operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExchangeOperation"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ExchangeProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "roster",
+        "profile",
+        "state",
+        "holds",
+        "participants",
+        "joined",
+        "objects",
+        "pending_authority"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/Pin"
+        },
+        "roster": {
+          "$ref": "#/$defs/Version"
+        },
+        "profile": {
+          "$ref": "#/$defs/ExchangeProfile"
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState"
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hold"
+          },
+          "uniqueItems": true
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "joined": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "offer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicOffer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublicExchangeObject"
+          },
+          "uniqueItems": false
+        },
+        "pending_authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PendingAuthority"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "AgreementEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreement",
+        "proposal",
+        "participants"
+      ],
+      "properties": {
+        "agreement": {
+          "$ref": "#/$defs/Pin"
+        },
+        "proposal": {
+          "$ref": "#/$defs/Pin"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "EffectTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "policy",
+        "representative",
+        "resources",
+        "recipients",
+        "purpose",
+        "amounts",
+        "dependencies",
+        "connector",
+        "payload_version",
+        "payload",
+        "expires_at"
+      ],
+      "properties": {
+        "basis": {
+          "$ref": "#/$defs/Pin"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "uniqueItems": true
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "amounts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "connector": {
+          "$ref": "#/$defs/Pin"
+        },
+        "payload_version": {
+          "$ref": "#/$defs/Pin"
+        },
+        "payload": {
+          "type": "string"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "EffectReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "principal",
+        "terms",
+        "authority",
+        "issuance_version"
+      ],
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/Pin"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "terms": {
+          "$ref": "#/$defs/EffectTerms"
+        },
+        "authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MandateBinding"
+          },
+          "uniqueItems": false
+        },
+        "issuance_version": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "EffectApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human",
+        "review",
+        "at"
+      ],
+      "properties": {
+        "human": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "review": {
+          "$ref": "#/$defs/EffectReview"
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "EffectRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "principal",
+        "terms",
+        "committed"
+      ],
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionRecord"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "terms": {
+          "$ref": "#/$defs/EffectTerms"
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EffectApproval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "committed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Readers": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Principals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Principals": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PrincipalRef"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Representatives"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Representatives": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RepresentativeId"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "InformationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "owner",
+        "readers",
+        "purposes",
+        "disclose_to"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "owner": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "readers": {
+          "$ref": "#/$defs/Readers"
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "uniqueItems": true
+        },
+        "disclose_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "SourceKind": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Evidence": {
+              "$ref": "#/$defs/EvidenceKind"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "HumanInteraction"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "HumanInteraction": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "human",
+                "kind"
+              ],
+              "properties": {
+                "human": {
+                  "$ref": "#/$defs/CallerId"
+                },
+                "kind": {
+                  "$ref": "#/$defs/HumanInteractionKind"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InformationLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "versions_per_source",
+        "policies",
+        "context_sources",
+        "context_bytes",
+        "text_bytes",
+        "selector_entries",
+        "receipts",
+        "subscriptions",
+        "messages",
+        "mailbox_pending",
+        "reviews"
+      ],
+      "properties": {
+        "sources": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "versions_per_source": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "policies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "context_sources": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "context_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "text_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "selector_entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "receipts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "subscriptions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "mailbox_pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "reviews": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "ContextItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "text",
+        "kind"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Pin"
+        },
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      }
+    },
+    "ContextProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representative",
+        "principal",
+        "purpose",
+        "items"
+      ],
+      "properties": {
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContextItem"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "InformationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object"
+      ],
+      "properties": {
+        "object": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "HumanInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "representative",
+        "resource",
+        "policy",
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "policy": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "kind": {
+          "$ref": "#/$defs/HumanInteractionKind"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "OutboundContent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Source"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Source": {
+              "$ref": "#/$defs/Pin"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Reviewed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Reviewed": {
+              "$ref": "#/$defs/Pin"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Question"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Question": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "catalog",
+                "name"
+              ],
+              "properties": {
+                "catalog": {
+                  "$ref": "#/$defs/Pin"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Protocol"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Protocol": {
+              "$ref": "#/$defs/ProtocolNotice"
+            }
+          }
+        }
+      ]
+    },
+    "ProtocolNotice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "operation"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "operation": {
+          "$ref": "#/$defs/ExchangeOperation"
+        },
+        "object": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OutboundContent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CatalogQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "aliases",
+        "family",
+        "precision",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "family": {
+          "type": "string"
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "QuestionCatalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "owner",
+        "session",
+        "resource",
+        "purpose",
+        "recipients",
+        "max_queries",
+        "max_per_family",
+        "max_precision",
+        "questions"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "owner": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "session": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "max_queries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "max_per_family": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "max_precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogQuestion"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "MessageProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sequence",
+        "sender",
+        "principal",
+        "route",
+        "text",
+        "attribution"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sender": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "route": {
+          "$ref": "#/$defs/MessageRoute"
+        },
+        "text": {
+          "type": "string"
+        },
+        "attribution": {
+          "$ref": "#/$defs/Attribution"
+        }
+      }
+    },
+    "InvestigationLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tasks",
+        "receipts",
+        "events",
+        "subscriptions"
+      ],
+      "properties": {
+        "tasks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "receipts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "subscriptions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "InvestigationWake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "at"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "InvestigationProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "task",
+        "spent",
+        "inputs_current",
+        "wakes"
+      ],
+      "properties": {
+        "plan": {
+          "$ref": "#/$defs/Pin"
+        },
+        "task": {
+          "$ref": "#/$defs/InvestigationTask"
+        },
+        "spent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "inputs_current": {
+          "type": "boolean"
+        },
+        "wakes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InvestigationWake"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CaseArtifact": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Evidence": {
+              "$ref": "#/$defs/Evidence"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Interpretation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Interpretation": {
+              "$ref": "#/$defs/Interpretation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Constraint"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Constraint": {
+              "$ref": "#/$defs/BusinessConstraint"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Alternative"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Alternative": {
+              "$ref": "#/$defs/Alternative"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Recommendation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Recommendation": {
+              "$ref": "#/$defs/Recommendation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Assessment"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Assessment": {
+              "$ref": "#/$defs/Assessment"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Resolution"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Resolution": {
+              "$ref": "#/$defs/CaseResolution"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Investigation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Investigation": {
+              "$ref": "#/$defs/InvestigationTask"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Contribution"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Contribution": {
+              "$ref": "#/$defs/Contribution"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Outcome"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Outcome": {
+              "$ref": "#/$defs/OutcomeReview"
+            }
+          }
+        }
+      ]
+    },
+    "CaseArtifactView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document",
+        "author",
+        "current",
+        "unresolved",
+        "resolutions"
+      ],
+      "properties": {
+        "document": {
+          "$ref": "#/$defs/CaseDocument"
+        },
+        "author": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "ConsensusReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recommendation",
+        "status",
+        "supporters",
+        "conditional",
+        "objections",
+        "abstentions",
+        "pending",
+        "stale",
+        "missing_perspectives",
+        "unresolved",
+        "assessments"
+      ],
+      "properties": {
+        "recommendation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "status": {
+          "$ref": "#/$defs/ConsensusStatus"
+        },
+        "supporters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "conditional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "objections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "abstentions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "stale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "missing_perspectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "assessments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ResolutionIssue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Condition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Condition": {
+              "$ref": "#/$defs/ObjectId"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Question"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Question": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "ResolutionTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "issue"
+      ],
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/Pin"
+        },
+        "issue": {
+          "$ref": "#/$defs/ResolutionIssue"
+        }
+      }
+    },
+    "CaseResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "case",
+        "target",
+        "evidence",
+        "verifier",
+        "finding",
+        "explanation"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "target": {
+          "$ref": "#/$defs/ResolutionTarget"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "verifier": {
+          "$ref": "#/$defs/Pin"
+        },
+        "finding": {
+          "$ref": "#/$defs/ResolutionFinding"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "DecisionReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human",
+        "issuance_version",
+        "case",
+        "policy",
+        "recommendation",
+        "selected",
+        "alternatives",
+        "dependencies",
+        "consensus",
+        "unresolved"
+      ],
+      "properties": {
+        "human": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "issuance_version": {
+          "$ref": "#/$defs/Version"
+        },
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        },
+        "recommendation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": true
+        },
+        "consensus": {
+          "$ref": "#/$defs/ConsensusReport"
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "previous_decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "DecisionView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "reviewed",
+        "review_required"
+      ],
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/DecisionRecord"
+        },
+        "reviewed": {
+          "$ref": "#/$defs/DecisionReview"
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "superseded_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ContributionFamily": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roots",
+        "contributions"
+      ],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": true
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Contribution"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "AuthorizedBrief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case",
+        "question",
+        "objectives",
+        "recommendation",
+        "alternatives",
+        "evidence",
+        "resolutions",
+        "constraints",
+        "interpretations",
+        "assessments",
+        "contributions",
+        "consensus",
+        "unresolved",
+        "current"
+      ],
+      "properties": {
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "question": {
+          "type": "string"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "recommendation": {
+          "$ref": "#/$defs/Recommendation"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "uniqueItems": false
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "uniqueItems": false
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseResolution"
+          },
+          "uniqueItems": false
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BusinessConstraint"
+          },
+          "uniqueItems": false
+        },
+        "interpretations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Interpretation"
+          },
+          "uniqueItems": false
+        },
+        "assessments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assessment"
+          },
+          "uniqueItems": false
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContributionFamily"
+          },
+          "uniqueItems": false
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutcomeView"
+          },
+          "uniqueItems": false
+        },
+        "consensus": {
+          "$ref": "#/$defs/ConsensusReport"
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "current": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Gloss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interpretation",
+        "meaning"
+      ],
+      "properties": {
+        "interpretation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "meaning": {
+          "type": "string"
+        }
+      }
+    },
+    "PersonalExplanation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "core",
+        "glossary",
+        "detail",
+        "explored"
+      ],
+      "properties": {
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "core": {
+          "$ref": "#/$defs/AuthorizedBrief"
+        },
+        "glossary": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Gloss"
+            },
+            "uniqueItems": false
+          }
+        },
+        "detail": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseArtifactView"
+          },
+          "uniqueItems": false
+        },
+        "explored": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseArtifactView"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ObservationAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verifier",
+        "receipt"
+      ],
+      "properties": {
+        "verifier": {
+          "$ref": "#/$defs/Pin"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "ObservationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence",
+        "attestation"
+      ],
+      "properties": {
+        "evidence": {
+          "$ref": "#/$defs/Pin"
+        },
+        "attestation": {
+          "$ref": "#/$defs/ObservationAttestation"
+        }
+      }
+    },
+    "OutcomeView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "decision",
+        "predicted",
+        "observed",
+        "attestations",
+        "current",
+        "unresolved"
+      ],
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/OutcomeReview"
+        },
+        "decision": {
+          "$ref": "#/$defs/DecisionRecord"
+        },
+        "predicted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "uniqueItems": false
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "uniqueItems": false
+        },
+        "attestations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObservationReceipt"
+          },
+          "uniqueItems": false
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "DependencyNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "dependencies",
+        "mode",
+        "unresolved",
+        "invalidated_by"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": true
+        },
+        "mode": {
+          "$ref": "#/$defs/InvalidationMode"
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "invalidated_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "DependencyChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "stale",
+        "review"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Pin"
+        },
+        "stale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "uniqueItems": true
+        },
+        "review": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "CapacityBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "window",
+        "amount",
+        "evidence",
+        "certainty"
+      ],
+      "properties": {
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "amount": {
+          "$ref": "#/$defs/Quantity"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Pin"
+        },
+        "certainty": {
+          "$ref": "#/$defs/CapacityCertainty"
+        }
+      }
+    },
+    "CapacityCommitment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "principal",
+        "kind",
+        "resource",
+        "window",
+        "amount"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "kind": {
+          "$ref": "#/$defs/AllocationKind"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "amount": {
+          "$ref": "#/$defs/Quantity"
+        }
+      }
+    },
+    "CapacitySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "fresh",
+        "bands",
+        "commitments"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "fresh": {
+          "type": "boolean"
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityBand"
+          },
+          "uniqueItems": false
+        },
+        "commitments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityCommitment"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CaseOptionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case",
+        "option"
+      ],
+      "properties": {
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "option": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "OptionDemand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "option",
+        "principal",
+        "resources"
+      ],
+      "properties": {
+        "option": {
+          "$ref": "#/$defs/CaseOptionRef"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceUse"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CapacityFinding": {
+      "oneOf": [
+        {
+          "const": "Fits"
+        },
+        {
+          "const": "Conditional"
+        },
+        {
+          "type": "object",
+          "required": [
+            "OverCapacity"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "OverCapacity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "minimum_shortfall"
+              ],
+              "properties": {
+                "minimum_shortfall": {
+                  "type": "integer",
+                  "minimum": -9223372036854775808,
+                  "maximum": 9223372036854775807
+                }
+              }
+            }
+          }
+        },
+        {
+          "const": "Unknown"
+        }
+      ]
+    },
+    "CapacitySlice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "window",
+        "finding",
+        "options",
+        "commitments",
+        "evidence"
+      ],
+      "properties": {
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "finding": {
+          "$ref": "#/$defs/CapacityFinding"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseOptionRef"
+          },
+          "uniqueItems": false
+        },
+        "commitments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CapacityReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_version",
+        "slices"
+      ],
+      "properties": {
+        "snapshot_version": {
+          "$ref": "#/$defs/Version"
+        },
+        "slices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacitySlice"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CommitmentAssumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitment",
+        "explanation"
+      ],
+      "properties": {
+        "commitment": {
+          "$ref": "#/$defs/Pin"
+        },
+        "moved_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "CapacityAssumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "window",
+        "evidence",
+        "amount",
+        "explanation"
+      ],
+      "properties": {
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Pin"
+        },
+        "amount": {
+          "$ref": "#/$defs/Quantity"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "Pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "Audience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principals",
+        "purpose",
+        "policy"
+      ],
+      "properties": {
+        "principals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "Provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "recorded_at",
+        "audience"
+      ],
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "author": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimePoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fresh_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimePoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "kind",
+        "claim",
+        "provenance",
+        "dependencies"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "uncertainty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum",
+        "maximum",
+        "unit"
+      ],
+      "properties": {
+        "minimum": {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    },
+    "TimeWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "end": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "ResourceUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "window"
+      ],
+      "properties": {
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "reservation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Adjustability": {
+      "oneOf": [
+        {
+          "const": "Fixed"
+        },
+        {
+          "type": "object",
+          "required": [
+            "Adjustable"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Adjustable": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conditions"
+              ],
+              "properties": {
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Pin"
+                  },
+                  "uniqueItems": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "const": "Unknown"
+        }
+      ]
+    },
+    "BusinessConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "source",
+        "interpretation",
+        "scope",
+        "adjustability"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "source": {
+          "$ref": "#/$defs/Pin"
+        },
+        "interpretation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "uniqueItems": false
+        },
+        "adjustability": {
+          "$ref": "#/$defs/Adjustability"
+        },
+        "controlling_authority": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrincipalRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PredictedOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "uncertainty",
+        "evidence"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uncertainty": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "Alternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "title",
+        "resources",
+        "outcomes",
+        "sacrifices",
+        "assumptions",
+        "constraints",
+        "unknowns"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "title": {
+          "type": "string"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceUse"
+          },
+          "uniqueItems": false
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PredictedOutcome"
+          },
+          "uniqueItems": false
+        },
+        "sacrifices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "Relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "relation",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Pin"
+        },
+        "relation": {
+          "$ref": "#/$defs/Relation"
+        },
+        "to": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "Participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "representatives",
+        "expertise",
+        "affected_responsibilities",
+        "likely_knowledge"
+      ],
+      "properties": {
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "representatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "expertise": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "affected_responsibilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "likely_knowledge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ConsensusPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "required",
+        "required_perspectives",
+        "blocking_objections",
+        "decision_authority"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "required_perspectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "quorum": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blocking_objections": {
+          "type": "boolean"
+        },
+        "decision_authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallerId"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "DecisionCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "question",
+        "objectives",
+        "priorities",
+        "roster",
+        "participants",
+        "policy",
+        "deadline",
+        "closure_criteria",
+        "alternatives",
+        "investigations",
+        "recommendations",
+        "decisions"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "question": {
+          "type": "string"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "priorities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "roster": {
+          "$ref": "#/$defs/Pin"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Participant"
+          },
+          "uniqueItems": false
+        },
+        "policy": {
+          "$ref": "#/$defs/ConsensusPolicy"
+        },
+        "deadline": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "closure_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "investigations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "SessionLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messages",
+        "spend",
+        "query_count",
+        "queued",
+        "context_bytes",
+        "retries",
+        "backoff",
+        "no_progress"
+      ],
+      "properties": {
+        "messages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "spend": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "query_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "queued": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "context_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "backoff": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "no_progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "ExchangeSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "case",
+        "profile",
+        "state",
+        "holds",
+        "participants",
+        "audience",
+        "expires_at",
+        "limits",
+        "cursor",
+        "alternatives",
+        "recommendations"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "profile": {
+          "$ref": "#/$defs/ExchangeProfile"
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState"
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hold"
+          },
+          "uniqueItems": true
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "limits": {
+          "$ref": "#/$defs/SessionLimits"
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "active_proposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "recommendations": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Pin"
+          }
+        }
+      }
+    },
+    "Exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "session",
+        "sender",
+        "principal",
+        "audience",
+        "mandate",
+        "operation",
+        "expected",
+        "dependencies",
+        "idempotency_key",
+        "payload"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "session": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "sender": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        },
+        "mandate": {
+          "$ref": "#/$defs/MandateBinding"
+        },
+        "operation": {
+          "$ref": "#/$defs/ExchangeOperation"
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "TermValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Text"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Integer"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Integer": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Boolean"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Boolean": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Quantity"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Quantity": {
+              "$ref": "#/$defs/Quantity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Reference"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Reference": {
+              "$ref": "#/$defs/Pin"
+            }
+          }
+        }
+      ]
+    },
+    "Proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "session",
+        "schema",
+        "terms",
+        "participants",
+        "audience",
+        "dependencies",
+        "expires_at",
+        "commitment_class",
+        "commitments"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "session": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "schema": {
+          "$ref": "#/$defs/Pin"
+        },
+        "terms": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/TermValue"
+          }
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "commitment_class": {
+          "type": "string"
+        },
+        "commitments": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            }
+          }
+        }
+      }
+    },
+    "Acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposal",
+        "representative",
+        "participants",
+        "authority",
+        "at"
+      ],
+      "properties": {
+        "proposal": {
+          "$ref": "#/$defs/Pin"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MandateBinding"
+          },
+          "uniqueItems": false
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "Agreement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "proposal",
+        "acceptances"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "proposal": {
+          "$ref": "#/$defs/Pin"
+        },
+        "acceptances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Acceptance"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "dependencies",
+        "resolution_criteria"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "resolution_criteria": {
+          "type": "string"
+        }
+      }
+    },
+    "Recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "question",
+        "alternatives",
+        "dependencies",
+        "conditions",
+        "unresolved",
+        "roster",
+        "policy"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "question": {
+          "$ref": "#/$defs/Pin"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "uniqueItems": false
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "roster": {
+          "$ref": "#/$defs/Pin"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        }
+      }
+    },
+    "Assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "principal",
+        "representative",
+        "recommendation",
+        "dependencies",
+        "roster",
+        "policy",
+        "status",
+        "reasons",
+        "conditions",
+        "stale_because"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "principal": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "recommendation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "roster": {
+          "$ref": "#/$defs/Pin"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        },
+        "status": {
+          "$ref": "#/$defs/AssessmentStatus"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "uniqueItems": false
+        },
+        "stale_because": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "HumanPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "human",
+        "contribution",
+        "preference"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "human": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "contribution": {
+          "$ref": "#/$defs/Pin"
+        },
+        "preference": {
+          "type": "string"
+        }
+      }
+    },
+    "DecisionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "human",
+        "authority",
+        "recommendation",
+        "selected",
+        "alternatives",
+        "material_evidence",
+        "rationale",
+        "dissent",
+        "overridden_recommendations",
+        "at"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "human": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "authority": {
+          "$ref": "#/$defs/Pin"
+        },
+        "recommendation": {
+          "$ref": "#/$defs/Pin"
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "material_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "dissent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "overridden_recommendations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Attribution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Known"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Known": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CallerId"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Joint"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Joint": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CallerId"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Disputed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Disputed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Pin"
+              },
+              "uniqueItems": false
+            }
+          }
+        },
+        {
+          "const": "Unknown"
+        }
+      ]
+    },
+    "Contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "content",
+        "origin",
+        "attribution",
+        "audience",
+        "lineage"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "content": {
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "attribution": {
+          "$ref": "#/$defs/Attribution"
+        },
+        "private_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        },
+        "lineage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "correction_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "contribution",
+        "meaning",
+        "vocabulary",
+        "referents",
+        "units",
+        "scope",
+        "causal_assumptions",
+        "uncertainty",
+        "alternatives",
+        "provenance"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "contribution": {
+          "$ref": "#/$defs/Pin"
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "vocabulary": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "referents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObjectId"
+          },
+          "uniqueItems": false
+        },
+        "causal_assumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "uncertainty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "disagreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Disagreement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      }
+    },
+    "InvestigationTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "question",
+        "owner",
+        "method",
+        "expected_information",
+        "expected_impact",
+        "priority",
+        "affected",
+        "dependencies",
+        "deadline",
+        "budget",
+        "state",
+        "wait_subscriptions",
+        "cursor"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "question": {
+          "$ref": "#/$defs/Pin"
+        },
+        "owner": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "method": {
+          "$ref": "#/$defs/InvestigationMethod"
+        },
+        "expected_information": {
+          "type": "string"
+        },
+        "expected_impact": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "affected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "deadline": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "state": {
+          "$ref": "#/$defs/InvestigationState"
+        },
+        "wait_subscriptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "completion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvestigationReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "InvestigationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "evidence",
+        "at",
+        "uncertainty"
+      ],
+      "properties": {
+        "question": {
+          "$ref": "#/$defs/Pin"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "uncertainty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "ActionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "authorizing_record",
+        "authority",
+        "payload",
+        "dependencies",
+        "reservations",
+        "state",
+        "dispatch_key",
+        "attempts",
+        "review_required"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "authorizing_record": {
+          "$ref": "#/$defs/Pin"
+        },
+        "authority": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MandateBinding"
+          },
+          "uniqueItems": false
+        },
+        "payload": {
+          "$ref": "#/$defs/Pin"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "reservations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "state": {
+          "$ref": "#/$defs/ActionState"
+        },
+        "dispatch_key": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "provider_receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "OutcomeReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "decision",
+        "predicted",
+        "observed",
+        "conclusions",
+        "provenance"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "decision": {
+          "$ref": "#/$defs/Pin"
+        },
+        "predicted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "conclusions": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      }
+    },
+    "WhatIf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_case",
+        "assumptions",
+        "alternatives"
+      ],
+      "properties": {
+        "base_case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "uniqueItems": false
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "RegistryEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "caller",
+        "at",
+        "key",
+        "command",
+        "receipt"
+      ],
+      "properties": {
+        "contract_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "caller": {
+          "$ref": "#/$defs/CallerId"
+        },
+        "at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "key": {
+          "type": "string"
+        },
+        "command": {
+          "$ref": "#/$defs/Command"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
+        }
+      }
+    },
+    "AccessRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "resources",
+        "recipients",
+        "purpose",
+        "amounts"
+      ],
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "uniqueItems": true
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalRef"
+          },
+          "uniqueItems": true
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "amounts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ResourceRef"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          }
+        }
+      }
+    },
+    "Command": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Spawn"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Spawn": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "actor",
+                "mandate"
+              ],
+              "properties": {
+                "actor": {
+                  "$ref": "#/$defs/CallerId"
+                },
+                "mandate": {
+                  "$ref": "#/$defs/ExecutionMandate"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Transition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Transition": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "expected",
+                "to"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/RepresentativeId"
+                },
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "to": {
+                  "$ref": "#/$defs/Lifecycle"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Revise"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Revise": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "expected",
+                "mandate"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/RepresentativeId"
+                },
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "mandate": {
+                  "$ref": "#/$defs/ExecutionMandate"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Prepare"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Prepare": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "expected",
+                "work",
+                "context"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/RepresentativeId"
+                },
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "work": {
+                  "$ref": "#/$defs/ObjectId"
+                },
+                "context": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/ObjectId"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/Version"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Spend"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Spend": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "expected",
+                "amount"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/RepresentativeId"
+                },
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OpenExchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "case",
+        "owner",
+        "creator",
+        "participants",
+        "profile",
+        "resource",
+        "purpose",
+        "policy",
+        "expires_at",
+        "limits"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "case": {
+          "$ref": "#/$defs/Pin"
+        },
+        "owner": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "creator": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "profile": {
+          "$ref": "#/$defs/ExchangeProfile"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "policy": {
+          "$ref": "#/$defs/Pin"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        },
+        "limits": {
+          "$ref": "#/$defs/SessionLimits"
+        }
+      }
+    },
+    "ExchangeCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Join"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Join": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Propose"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Propose": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected",
+                "counter",
+                "terms",
+                "expires_at",
+                "dependencies",
+                "disclosure"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "counter": {
+                  "type": "boolean"
+                },
+                "terms": {
+                  "$ref": "#/$defs/OfferTerms"
+                },
+                "expires_at": {
+                  "$ref": "#/$defs/TimePoint"
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Pin"
+                  },
+                  "uniqueItems": false
+                },
+                "disclosure": {
+                  "$ref": "#/$defs/OutboundContent"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Accept"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Accept": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected",
+                "proposal"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "proposal": {
+                  "$ref": "#/$defs/Pin"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Reject"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Reject": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected",
+                "proposal"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "proposal": {
+                  "$ref": "#/$defs/Pin"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Withdraw"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Withdraw": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Ask"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Ask": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "disclosure",
+                "recipients"
+              ],
+              "properties": {
+                "disclosure": {
+                  "$ref": "#/$defs/OutboundContent"
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RepresentativeId"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Disclose"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Disclose": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "disclosure",
+                "recipients"
+              ],
+              "properties": {
+                "disclosure": {
+                  "$ref": "#/$defs/OutboundContent"
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RepresentativeId"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "RequestAuthority"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "RequestAuthority": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected",
+                "needed"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "proposal": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Pin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "needed": {
+                  "$ref": "#/$defs/Operation"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Publish"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Publish": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "roster",
+                "operation",
+                "recipients",
+                "dependencies",
+                "disclosure"
+              ],
+              "properties": {
+                "roster": {
+                  "$ref": "#/$defs/Version"
+                },
+                "object": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Pin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "operation": {
+                  "$ref": "#/$defs/ExchangeOperation"
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RepresentativeId"
+                  },
+                  "uniqueItems": true
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Pin"
+                  },
+                  "uniqueItems": false
+                },
+                "disclosure": {
+                  "$ref": "#/$defs/OutboundContent"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ExchangeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "representative",
+        "mandate",
+        "command"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "mandate": {
+          "$ref": "#/$defs/MandateBinding"
+        },
+        "command": {
+          "$ref": "#/$defs/ExchangeCommand"
+        }
+      }
+    },
+    "HostExchangeCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Membership"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Membership": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected_roster",
+                "participants"
+              ],
+              "properties": {
+                "expected_roster": {
+                  "$ref": "#/$defs/Version"
+                },
+                "participants": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RepresentativeId"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Hold"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Hold": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected",
+                "hold",
+                "enabled"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                },
+                "hold": {
+                  "$ref": "#/$defs/Hold"
+                },
+                "enabled": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Expire"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Expire": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected"
+              ],
+              "properties": {
+                "expected": {
+                  "$ref": "#/$defs/Version"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "ResolveAuthority"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ResolveAuthority": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "request",
+                "mandate",
+                "resume"
+              ],
+              "properties": {
+                "request": {
+                  "$ref": "#/$defs/Pin"
+                },
+                "mandate": {
+                  "$ref": "#/$defs/MandateBinding"
+                },
+                "resume": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SourceWrite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "resource",
+        "policy",
+        "text",
+        "dependencies",
+        "kind"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "policy": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "text": {
+          "type": "string"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        }
+      }
+    },
+    "SendMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sender",
+        "recipients",
+        "resource",
+        "purpose",
+        "route",
+        "content"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ObjectId"
+        },
+        "sender": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "route": {
+          "$ref": "#/$defs/MessageRoute"
+        },
+        "content": {
+          "$ref": "#/$defs/OutboundContent"
+        }
+      }
+    },
+    "ReviewDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin",
+        "representative",
+        "recipients",
+        "resource",
+        "purpose",
+        "route",
+        "text",
+        "sources",
+        "attribution",
+        "expires_at"
+      ],
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Pin"
+        },
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RepresentativeId"
+          },
+          "uniqueItems": true
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "route": {
+          "$ref": "#/$defs/MessageRoute"
+        },
+        "text": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        },
+        "attribution": {
+          "$ref": "#/$defs/Attribution"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/TimePoint"
+        }
+      }
+    },
+    "InvestigationAction": {
+      "oneOf": [
+        {
+          "const": "Start"
+        },
+        {
+          "type": "object",
+          "required": [
+            "Wait"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Wait": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "subscriptions"
+              ],
+              "properties": {
+                "subscriptions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Pin"
+                  },
+                  "uniqueItems": false
+                },
+                "wake_at": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/TimePoint"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Resume"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Resume": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "through"
+              ],
+              "properties": {
+                "through": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Finish"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Finish": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evidence"
+              ],
+              "properties": {
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Pin"
+                  },
+                  "uniqueItems": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "const": "Fail"
+        },
+        {
+          "const": "Cancel"
+        }
+      ]
+    },
+    "InvestigationCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "Open"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Open": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "plan"
+              ],
+              "properties": {
+                "plan": {
+                  "$ref": "#/$defs/Pin"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Advance"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Advance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "task",
+                "action"
+              ],
+              "properties": {
+                "task": {
+                  "$ref": "#/$defs/Pin"
+                },
+                "action": {
+                  "$ref": "#/$defs/InvestigationAction"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InvestigationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representative",
+        "key",
+        "command"
+      ],
+      "properties": {
+        "representative": {
+          "$ref": "#/$defs/RepresentativeId"
+        },
+        "key": {
+          "type": "string"
+        },
+        "command": {
+          "$ref": "#/$defs/InvestigationCommand"
+        }
+      }
+    },
+    "MakeDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review",
+        "rationale"
+      ],
+      "properties": {
+        "review": {
+          "$ref": "#/$defs/DecisionReview"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ExplanationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth",
+        "terms",
+        "explore"
+      ],
+      "properties": {
+        "depth": {
+          "$ref": "#/$defs/ExplanationDepth"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "explore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CaseDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact",
+        "relationships"
+      ],
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/CaseArtifact"
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "uniqueItems": false
+        }
+      }
+    },
+    "CaseDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "resource",
+        "purpose",
+        "header"
+      ],
+      "properties": {
+        "owner": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "header": {
+          "$ref": "#/$defs/DecisionCase"
+        }
+      }
+    }
+  }
+}

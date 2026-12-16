@@ -1,0 +1,36 @@
+{
+  "Lifecycle": {
+    "events": ["Created", "Active", "Paused", "Completed", "Cancelled", "Expired", "Revoked"],
+    "rows": {
+      "Created":   [null, "Active", null, "Completed", "Cancelled", "Expired", "Revoked"],
+      "Active":    [null, null, "Paused", "Completed", "Cancelled", "Expired", "Revoked"],
+      "Paused":    [null, "Active", null, "Completed", "Cancelled", "Expired", "Revoked"],
+      "Completed": [null, null, null, null, null, null, null],
+      "Cancelled": [null, null, null, null, null, null, null],
+      "Expired":   [null, null, null, null, null, null, null],
+      "Revoked":   [null, null, null, null, null, null, null]
+    }
+  },
+  "SessionState": {
+    "events": ["Join", "Agree", "Close", "Expire"],
+    "rows": {
+      "Invited": ["Active", null, "Closed", "Expired"],
+      "Active":  ["Active", "Agreed", "Closed", "Expired"],
+      "Agreed":  [null, null, null, null],
+      "Closed":  [null, null, null, null],
+      "Expired": [null, null, null, null]
+    }
+  },
+  "ActionState": {
+    "events": ["Commit", "Dispatch", "Cancel", "Success", "Failure", "Uncertain"],
+    "rows": {
+      "Planned": ["Authorized", null, "Cancelled", null, null, null],
+      "Authorized": [null, "Dispatching", "Cancelled", null, null, null],
+      "Dispatching": [null, null, null, "Succeeded", "Failed", "UnknownDelivery"],
+      "UnknownDelivery": [null, null, null, "Succeeded", "Failed", "UnknownDelivery"],
+      "Succeeded": [null, null, null, null, null, null],
+      "Failed": [null, null, null, null, null, null],
+      "Cancelled": [null, null, null, null, null, null]
+    }
+  }
+}

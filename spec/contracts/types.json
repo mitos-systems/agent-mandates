@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "identifiers": [
+    "PrincipalRef",
+    "CallerId",
+    "RepresentativeId",
+    "MandateId",
+    "ResourceRef",
+    "Purpose",
+    "ClockDomain",
+    "ObjectId"
+  ],
+  "errors": {
+    "Denied": "operation unavailable",
+    "Stale": "stale authorized state",
+    "Conflict": "idempotency key reused with a different command",
+    "Invalid": "invalid contract or transition",
+    "Limit": "bounded capacity exhausted",
+    "Clock": "clock domain mismatch or time moved backwards"
+  }
+}

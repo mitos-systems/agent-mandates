@@ -1,0 +1,389 @@
+{
+  "Pin": {
+    "fields": {
+      "id": "ObjectId",
+      "version": "Version"
+    },
+    "ordered": true
+  },
+  "Audience": {
+    "fields": {
+      "principals": "BTreeSet<PrincipalRef>",
+      "purpose": "Purpose",
+      "policy": "Pin"
+    }
+  },
+  "Provenance": {
+    "fields": {
+      "source": "Option<Pin>",
+      "author": "CallerId",
+      "recorded_at": "TimePoint",
+      "observed_at": "Option<TimePoint>",
+      "fresh_until": "Option<TimePoint>",
+      "audience": "Audience"
+    }
+  },
+  "Evidence": {
+    "fields": {
+      "pin": "Pin",
+      "kind": "EvidenceKind",
+      "claim": "String",
+      "provenance": "Provenance",
+      "dependencies": "Vec<Pin>",
+      "uncertainty": "Option<String>"
+    }
+  },
+  "Quantity": {
+    "doc": "Quantities are integer multiples of the explicit unit (e.g. milliseconds, cents or person-hours). Unknown values stay None, not fabricated zeroes.",
+    "fields": {
+      "minimum": "i64",
+      "maximum": "i64",
+      "unit": "String"
+    }
+  },
+  "TimeWindow": {
+    "fields": {
+      "start": "TimePoint",
+      "end": "TimePoint"
+    }
+  },
+  "ResourceUse": {
+    "fields": {
+      "resource": "ResourceRef",
+      "amount": "Option<Quantity>",
+      "window": "TimeWindow",
+      "reservation": "Option<Pin>"
+    }
+  },
+  "Adjustability": {
+    "variants": {
+      "Fixed": null,
+      "Adjustable": {
+        "conditions": "Vec<Pin>"
+      },
+      "Unknown": null
+    }
+  },
+  "BusinessConstraint": {
+    "doc": "Disputable application meaning; never usable as AuthorityConstraints.",
+    "fields": {
+      "pin": "Pin",
+      "source": "Pin",
+      "interpretation": "Pin",
+      "scope": "Vec<ObjectId>",
+      "adjustability": "Adjustability",
+      "controlling_authority": "Option<PrincipalRef>"
+    }
+  },
+  "PredictedOutcome": {
+    "fields": {
+      "description": "String",
+      "quantity": "Option<Quantity>",
+      "uncertainty": "String",
+      "evidence": "Vec<Pin>"
+    }
+  },
+  "Alternative": {
+    "fields": {
+      "pin": "Pin",
+      "title": "String",
+      "resources": "Vec<ResourceUse>",
+      "outcomes": "Vec<PredictedOutcome>",
+      "sacrifices": "Vec<String>",
+      "assumptions": "Vec<Pin>",
+      "constraints": "Vec<Pin>",
+      "unknowns": "Vec<String>"
+    }
+  },
+  "Relationship": {
+    "fields": {
+      "from": "Pin",
+      "relation": "Relation",
+      "to": "Pin"
+    }
+  },
+  "Participant": {
+    "fields": {
+      "principal": "PrincipalRef",
+      "representatives": "BTreeSet<RepresentativeId>",
+      "expertise": "Vec<String>",
+      "affected_responsibilities": "Vec<String>",
+      "likely_knowledge": "Vec<Pin>"
+    }
+  },
+  "ConsensusPolicy": {
+    "fields": {
+      "pin": "Pin",
+      "required": "BTreeSet<PrincipalRef>",
+      "required_perspectives": "BTreeSet<String>",
+      "quorum": "Option<usize>",
+      "blocking_objections": "bool",
+      "decision_authority": "BTreeSet<CallerId>"
+    }
+  },
+  "DecisionCase": {
+    "fields": {
+      "pin": "Pin",
+      "question": "String",
+      "objectives": "Vec<String>",
+      "priorities": "Vec<Pin>",
+      "roster": "Pin",
+      "participants": "Vec<Participant>",
+      "policy": "ConsensusPolicy",
+      "deadline": "TimePoint",
+      "closure_criteria": "Vec<String>",
+      "alternatives": "Vec<Pin>",
+      "investigations": "Vec<Pin>",
+      "recommendations": "Vec<Pin>",
+      "decisions": "Vec<Pin>"
+    }
+  },
+  "SessionLimits": {
+    "fields": {
+      "messages": "u64",
+      "spend": "u64",
+      "query_count": "u64",
+      "queued": "usize",
+      "context_bytes": "usize",
+      "retries": "u32",
+      "backoff": "u64",
+      "no_progress": "u32"
+    }
+  },
+  "ExchangeSession": {
+    "fields": {
+      "pin": "Pin",
+      "case": "Pin",
+      "profile": "ExchangeProfile",
+      "state": "SessionState",
+      "holds": "BTreeSet<Hold>",
+      "participants": "BTreeSet<RepresentativeId>",
+      "audience": "Audience",
+      "expires_at": "TimePoint",
+      "limits": "SessionLimits",
+      "cursor": "u64",
+      "active_proposal": "Option<Pin>",
+      "alternatives": "Vec<Pin>",
+      "recommendations": "BTreeMap<ObjectId, Pin>"
+    }
+  },
+  "Exchange": {
+    "fields": {
+      "id": "ObjectId",
+      "session": "ObjectId",
+      "sender": "RepresentativeId",
+      "principal": "PrincipalRef",
+      "audience": "Audience",
+      "mandate": "MandateBinding",
+      "operation": "ExchangeOperation",
+      "expected": "Vec<Pin>",
+      "dependencies": "Vec<Pin>",
+      "idempotency_key": "String",
+      "payload": "Pin"
+    }
+  },
+  "TermValue": {
+    "variants": {
+      "Text": "String",
+      "Integer": "i64",
+      "Boolean": "bool",
+      "Quantity": "Quantity",
+      "Reference": "Pin"
+    }
+  },
+  "Proposal": {
+    "fields": {
+      "pin": "Pin",
+      "session": "ObjectId",
+      "schema": "Pin",
+      "terms": "BTreeMap<String, TermValue>",
+      "participants": "BTreeSet<RepresentativeId>",
+      "audience": "Audience",
+      "dependencies": "Vec<Pin>",
+      "expires_at": "TimePoint",
+      "commitment_class": "String",
+      "commitments": "BTreeMap<PrincipalRef, BTreeMap<ResourceRef, u64>>"
+    }
+  },
+  "Acceptance": {
+    "fields": {
+      "proposal": "Pin",
+      "representative": "RepresentativeId",
+      "participants": "BTreeSet<RepresentativeId>",
+      "authority": "Vec<MandateBinding>",
+      "at": "TimePoint"
+    }
+  },
+  "Agreement": {
+    "fields": {
+      "pin": "Pin",
+      "proposal": "Pin",
+      "acceptances": "Vec<Acceptance>"
+    }
+  },
+  "Condition": {
+    "fields": {
+      "id": "ObjectId",
+      "dependencies": "Vec<Pin>",
+      "resolution_criteria": "String"
+    }
+  },
+  "Recommendation": {
+    "fields": {
+      "pin": "Pin",
+      "question": "Pin",
+      "alternatives": "Vec<Pin>",
+      "dependencies": "Vec<Pin>",
+      "conditions": "Vec<Condition>",
+      "unresolved": "Vec<String>",
+      "roster": "Pin",
+      "policy": "Pin"
+    }
+  },
+  "Assessment": {
+    "fields": {
+      "pin": "Pin",
+      "principal": "PrincipalRef",
+      "representative": "RepresentativeId",
+      "recommendation": "Pin",
+      "dependencies": "Vec<Pin>",
+      "roster": "Pin",
+      "policy": "Pin",
+      "status": "AssessmentStatus",
+      "reasons": "Vec<String>",
+      "conditions": "Vec<Condition>",
+      "stale_because": "Vec<Pin>"
+    }
+  },
+  "HumanPosition": {
+    "fields": {
+      "pin": "Pin",
+      "human": "CallerId",
+      "contribution": "Pin",
+      "preference": "String"
+    }
+  },
+  "DecisionRecord": {
+    "fields": {
+      "pin": "Pin",
+      "human": "CallerId",
+      "authority": "Pin",
+      "recommendation": "Pin",
+      "selected": "Vec<Pin>",
+      "alternatives": "Vec<Pin>",
+      "material_evidence": "Vec<Pin>",
+      "rationale": "String",
+      "dissent": "Vec<Pin>",
+      "overridden_recommendations": "Vec<Pin>",
+      "at": "TimePoint",
+      "supersedes": "Option<Pin>"
+    }
+  },
+  "Attribution": {
+    "variants": {
+      "Known": "BTreeSet<CallerId>",
+      "Joint": "BTreeSet<CallerId>",
+      "Disputed": "Vec<Pin>",
+      "Unknown": null
+    }
+  },
+  "Contribution": {
+    "fields": {
+      "pin": "Pin",
+      "content": "String",
+      "origin": "OriginKind",
+      "attribution": "Attribution",
+      "private_source": "Option<Pin>",
+      "audience": "Audience",
+      "lineage": "Vec<Pin>",
+      "correction_of": "Option<Pin>"
+    }
+  },
+  "Interpretation": {
+    "fields": {
+      "pin": "Pin",
+      "contribution": "Pin",
+      "meaning": "String",
+      "vocabulary": "BTreeMap<String, String>",
+      "referents": "Vec<Pin>",
+      "units": "Vec<String>",
+      "scope": "Vec<ObjectId>",
+      "causal_assumptions": "Vec<Pin>",
+      "uncertainty": "Vec<String>",
+      "alternatives": "Vec<Pin>",
+      "disagreement": "Option<Disagreement>",
+      "provenance": "Provenance"
+    }
+  },
+  "InvestigationTask": {
+    "fields": {
+      "pin": "Pin",
+      "question": "Pin",
+      "owner": "CallerId",
+      "method": "InvestigationMethod",
+      "expected_information": "String",
+      "expected_impact": "String",
+      "priority": "String",
+      "affected": "Vec<Pin>",
+      "dependencies": "Vec<Pin>",
+      "deadline": "TimePoint",
+      "budget": "u64",
+      "state": "InvestigationState",
+      "wait_subscriptions": "Vec<Pin>",
+      "cursor": "u64",
+      "completion": "Option<InvestigationReceipt>"
+    }
+  },
+  "InvestigationReceipt": {
+    "fields": {
+      "question": "Pin",
+      "evidence": "Vec<Pin>",
+      "at": "TimePoint",
+      "uncertainty": "Vec<String>"
+    }
+  },
+  "ActionRecord": {
+    "fields": {
+      "pin": "Pin",
+      "authorizing_record": "Pin",
+      "authority": "Vec<MandateBinding>",
+      "payload": "Pin",
+      "dependencies": "Vec<Pin>",
+      "reservations": "Vec<Pin>",
+      "state": "ActionState",
+      "dispatch_key": "String",
+      "attempts": "u32",
+      "provider_receipt": "Option<Pin>",
+      "review_required": "Vec<Pin>"
+    }
+  },
+  "OutcomeReview": {
+    "fields": {
+      "pin": "Pin",
+      "decision": "Pin",
+      "predicted": "Vec<Pin>",
+      "observed": "Vec<Pin>",
+      "conclusions": "String",
+      "provenance": "Provenance"
+    }
+  },
+  "WhatIf": {
+    "doc": "No ActionRecord or reservation mutation belongs to this read-only branch.",
+    "fields": {
+      "base_case": "Pin",
+      "assumptions": "Vec<Evidence>",
+      "alternatives": "Vec<Alternative>"
+    }
+  },
+  "RegistryEvent": {
+    "doc": "A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.",
+    "fields": {
+      "contract_version": "u32",
+      "caller": "CallerId",
+      "at": "TimePoint",
+      "key": "String",
+      "command": "Command",
+      "receipt": "Receipt"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{"events": ["Delegate"], "expected": {"child": "live", "free": 1, "pool": 0, "reserved": 2, "root": true, "scope": ["read"], "spent": 0}}
+{"events": ["Revoke"], "expected": {"child": "absent", "free": 0, "pool": 3, "reserved": 0, "root": false, "scope": [], "spent": 0}}
+{"events": ["Delegate", "Release"], "expected": {"child": "closed", "free": 3, "pool": 0, "reserved": 0, "root": true, "scope": ["read"], "spent": 0}}
+{"events": ["Delegate", "Revoke"], "expected": {"child": "revoked", "free": 0, "pool": 3, "reserved": 0, "root": false, "scope": ["read"], "spent": 0}}
+{"events": ["Delegate", "Spend"], "expected": {"child": "live", "free": 1, "pool": 0, "reserved": 1, "root": true, "scope": ["read"], "spent": 1}}
+{"events": ["Delegate", "Release", "Revoke"], "expected": {"child": "closed", "free": 0, "pool": 3, "reserved": 0, "root": false, "scope": ["read"], "spent": 0}}
+{"events": ["Delegate", "Spend", "Release"], "expected": {"child": "closed", "free": 2, "pool": 0, "reserved": 0, "root": true, "scope": ["read"], "spent": 1}}
+{"events": ["Delegate", "Spend", "Revoke"], "expected": {"child": "revoked", "free": 0, "pool": 2, "reserved": 0, "root": false, "scope": ["read"], "spent": 1}}
+{"events": ["Delegate", "Spend", "Spend"], "expected": {"child": "live", "free": 1, "pool": 0, "reserved": 0, "root": true, "scope": ["read"], "spent": 2}}
+{"events": ["Delegate", "Spend", "Release", "Revoke"], "expected": {"child": "closed", "free": 0, "pool": 2, "reserved": 0, "root": false, "scope": ["read"], "spent": 1}}
+{"events": ["Delegate", "Spend", "Spend", "Release"], "expected": {"child": "closed", "free": 1, "pool": 0, "reserved": 0, "root": true, "scope": ["read"], "spent": 2}}
+{"events": ["Delegate", "Spend", "Spend", "Revoke"], "expected": {"child": "revoked", "free": 0, "pool": 1, "reserved": 0, "root": false, "scope": ["read"], "spent": 2}}
+{"events": ["Delegate", "Spend", "Spend", "Release", "Revoke"], "expected": {"child": "closed", "free": 0, "pool": 1, "reserved": 0, "root": false, "scope": ["read"], "spent": 2}}

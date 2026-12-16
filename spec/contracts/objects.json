@@ -1,0 +1,621 @@
+{
+  "TimePoint": {
+    "fields": {
+      "domain": "ClockDomain",
+      "value": "u64"
+    }
+  },
+  "Scope": {
+    "doc": "Exact finite selectors. There are no wildcards, policy scripts, or implicit descendants. Hosts resolve hierarchical selectors before issuing a mandate.",
+    "fields": {
+      "operations": "BTreeSet<Operation>",
+      "resources": "BTreeSet<ResourceRef>",
+      "recipients": "BTreeSet<PrincipalRef>",
+      "purposes": "BTreeSet<Purpose>"
+    }
+  },
+  "AuthorityConstraints": {
+    "doc": "Execution constraints are not disputable business constraints. Amounts are integer units of a host-defined resource. Absent ceilings mean unbounded; inherited ceilings must be present and no larger in a child.",
+    "fields": {
+      "not_before": "u64",
+      "amount_ceilings": "BTreeMap<ResourceRef, u64>",
+      "approval_required": "BTreeSet<Operation>"
+    }
+  },
+  "MandateBinding": {
+    "fields": {
+      "id": "MandateId",
+      "version": "Version"
+    }
+  },
+  "ExecutionMandate": {
+    "fields": {
+      "id": "MandateId",
+      "version": "Version",
+      "issuer": "CallerId",
+      "principal": "PrincipalRef",
+      "representative": "RepresentativeId",
+      "objective": "String",
+      "scope": "Scope",
+      "constraints": "AuthorityConstraints",
+      "expires_at": "TimePoint",
+      "parent": "Option<MandateBinding>",
+      "issuance_version": "Version",
+      "delegation_depth": "u16",
+      "budget": "u64"
+    }
+  },
+  "Representative": {
+    "fields": {
+      "id": "RepresentativeId",
+      "actor": "CallerId",
+      "principal": "PrincipalRef",
+      "mandate": "ExecutionMandate",
+      "version": "Version",
+      "lifecycle": "Lifecycle",
+      "available_budget": "u64",
+      "spent": "u64",
+      "prepared": "Option<PreparedWork>"
+    }
+  },
+  "PreparedWork": {
+    "fields": {
+      "id": "ObjectId",
+      "representative_version": "Version",
+      "authority_chain": "Vec<MandateBinding>",
+      "context": "BTreeMap<ObjectId, Version>"
+    }
+  },
+  "PrincipalBudget": {
+    "fields": {
+      "available": "u64",
+      "spent": "u64"
+    }
+  },
+  "Limits": {
+    "fields": {
+      "active_instances": "usize",
+      "active_per_principal": "usize",
+      "retained_instances": "usize",
+      "command_receipts": "usize",
+      "delegation_depth": "u16",
+      "context_refs": "usize",
+      "text_bytes": "usize",
+      "scope_entries": "usize"
+    }
+  },
+  "Receipt": {
+    "fields": {
+      "representative": "RepresentativeId",
+      "version": "Version",
+      "affected": "Vec<RepresentativeId>"
+    }
+  },
+  "ExchangeLimits": {
+    "fields": {
+      "sessions": "usize",
+      "receipts": "usize",
+      "participants": "usize",
+      "objects": "usize",
+      "text_bytes": "usize",
+      "dependencies": "usize"
+    }
+  },
+  "OfferTerms": {
+    "doc": "Exact public document authorized by source policy or text egress review. Application schemas and commitment-class meanings stay application-owned.",
+    "fields": {
+      "schema": "Pin",
+      "terms": "BTreeMap<String, TermValue>",
+      "commitment_class": "String",
+      "commitments": "BTreeMap<PrincipalRef, BTreeMap<ResourceRef, u64>>"
+    }
+  },
+  "ExchangeReceipt": {
+    "fields": {
+      "session": "Pin",
+      "object": "Option<Pin>",
+      "agreement": "Option<Pin>"
+    }
+  },
+  "PendingAuthority": {
+    "fields": {
+      "pin": "Pin",
+      "representative": "RepresentativeId",
+      "mandate": "MandateBinding",
+      "proposal": "Option<Pin>",
+      "needed": "Operation",
+      "state": "AuthorityRequestState"
+    }
+  },
+  "PublicOffer": {
+    "fields": {
+      "pin": "Pin",
+      "terms": "OfferTerms",
+      "participants": "BTreeSet<RepresentativeId>",
+      "expires_at": "TimePoint"
+    }
+  },
+  "PublicExchangeObject": {
+    "fields": {
+      "pin": "Pin",
+      "author": "RepresentativeId",
+      "operation": "ExchangeOperation",
+      "text": "String",
+      "roster": "Version",
+      "stale_roster": "bool"
+    }
+  },
+  "ExchangeStrategyInput": {
+    "doc": "Strategy providers receive only authorized inputs. Neither the coordinator's registry nor other participants' private evaluations are part of this port.",
+    "fields": {
+      "exchange": "ExchangeProjection",
+      "context": "ContextProjection",
+      "legal_operations": "Vec<ExchangeOperation>"
+    }
+  },
+  "ExchangeProjection": {
+    "fields": {
+      "session": "Pin",
+      "roster": "Version",
+      "profile": "ExchangeProfile",
+      "state": "SessionState",
+      "holds": "BTreeSet<Hold>",
+      "participants": "BTreeSet<RepresentativeId>",
+      "joined": "BTreeSet<RepresentativeId>",
+      "offer": "Option<PublicOffer>",
+      "agreement": "Option<Pin>",
+      "objects": "Vec<PublicExchangeObject>",
+      "pending_authority": "Vec<PendingAuthority>"
+    }
+  },
+  "AgreementEvidence": {
+    "fields": {
+      "agreement": "Pin",
+      "proposal": "Pin",
+      "participants": "BTreeSet<RepresentativeId>"
+    }
+  },
+  "EffectTerms": {
+    "doc": "Resolved by application policy from a current agreement or human decision. This is authoritative storage, not a caller/model instruction to execute.",
+    "fields": {
+      "basis": "Pin",
+      "policy": "Pin",
+      "representative": "RepresentativeId",
+      "resources": "BTreeSet<ResourceRef>",
+      "recipients": "BTreeSet<PrincipalRef>",
+      "purpose": "Purpose",
+      "amounts": "BTreeMap<ResourceRef, u64>",
+      "dependencies": "Vec<Pin>",
+      "connector": "Pin",
+      "payload_version": "Pin",
+      "payload": "String",
+      "expires_at": "TimePoint"
+    }
+  },
+  "EffectReview": {
+    "fields": {
+      "action": "Pin",
+      "principal": "PrincipalRef",
+      "terms": "EffectTerms",
+      "authority": "Vec<MandateBinding>",
+      "issuance_version": "Version"
+    }
+  },
+  "EffectApproval": {
+    "fields": {
+      "human": "CallerId",
+      "review": "EffectReview",
+      "at": "TimePoint"
+    }
+  },
+  "EffectRecord": {
+    "fields": {
+      "action": "ActionRecord",
+      "principal": "PrincipalRef",
+      "terms": "EffectTerms",
+      "approval": "Option<EffectApproval>",
+      "committed": "bool"
+    }
+  },
+  "Readers": {
+    "variants": {
+      "Principals": "BTreeSet<PrincipalRef>",
+      "Representatives": "BTreeSet<RepresentativeId>"
+    }
+  },
+  "InformationPolicy": {
+    "fields": {
+      "pin": "Pin",
+      "owner": "PrincipalRef",
+      "readers": "Readers",
+      "purposes": "BTreeSet<Purpose>",
+      "disclose_to": "BTreeSet<PrincipalRef>"
+    }
+  },
+  "SourceKind": {
+    "variants": {
+      "Evidence": "EvidenceKind",
+      "HumanInteraction": {
+        "human": "CallerId",
+        "kind": "HumanInteractionKind"
+      }
+    }
+  },
+  "InformationLimits": {
+    "fields": {
+      "sources": "usize",
+      "versions_per_source": "usize",
+      "policies": "usize",
+      "context_sources": "usize",
+      "context_bytes": "usize",
+      "text_bytes": "usize",
+      "selector_entries": "usize",
+      "receipts": "usize",
+      "subscriptions": "usize",
+      "messages": "usize",
+      "mailbox_pending": "usize",
+      "reviews": "usize"
+    }
+  },
+  "ContextItem": {
+    "fields": {
+      "source": "Pin",
+      "text": "String",
+      "kind": "SourceKind"
+    }
+  },
+  "ContextProjection": {
+    "doc": "The same projection is suitable for model input, personal UI, and authorized exports. A strategy receives this value, never the source store or registry.",
+    "fields": {
+      "representative": "RepresentativeId",
+      "principal": "PrincipalRef",
+      "purpose": "Purpose",
+      "items": "Vec<ContextItem>"
+    }
+  },
+  "InformationReceipt": {
+    "fields": {
+      "object": "Pin"
+    }
+  },
+  "HumanInput": {
+    "fields": {
+      "pin": "Pin",
+      "representative": "RepresentativeId",
+      "resource": "ResourceRef",
+      "policy": "ObjectId",
+      "kind": "HumanInteractionKind",
+      "text": "String"
+    }
+  },
+  "OutboundContent": {
+    "doc": "A novel draft is held until a human authorizes these exact bytes, recipients, source versions and purpose. Source text and catalog questions need no review.",
+    "variants": {
+      "Source": "Pin",
+      "Reviewed": "Pin",
+      "Question": {
+        "catalog": "Pin",
+        "name": "String"
+      },
+      "Protocol": "ProtocolNotice"
+    }
+  },
+  "ProtocolNotice": {
+    "fields": {
+      "session": "ObjectId",
+      "operation": "ExchangeOperation",
+      "object": "Option<Pin>",
+      "payload": "Option<Box<OutboundContent>>"
+    }
+  },
+  "CatalogQuestion": {
+    "fields": {
+      "name": "String",
+      "aliases": "BTreeSet<String>",
+      "family": "String",
+      "precision": "u32",
+      "text": "String"
+    }
+  },
+  "QuestionCatalog": {
+    "fields": {
+      "pin": "Pin",
+      "owner": "PrincipalRef",
+      "session": "ObjectId",
+      "resource": "ResourceRef",
+      "purpose": "Purpose",
+      "recipients": "BTreeSet<PrincipalRef>",
+      "max_queries": "u64",
+      "max_per_family": "u64",
+      "max_precision": "u32",
+      "questions": "Vec<CatalogQuestion>"
+    }
+  },
+  "MessageProjection": {
+    "fields": {
+      "id": "ObjectId",
+      "sequence": "u64",
+      "sender": "RepresentativeId",
+      "principal": "PrincipalRef",
+      "route": "MessageRoute",
+      "text": "String",
+      "attribution": "Attribution"
+    }
+  },
+  "InvestigationLimits": {
+    "fields": {
+      "tasks": "usize",
+      "receipts": "usize",
+      "events": "usize",
+      "subscriptions": "usize"
+    }
+  },
+  "InvestigationWake": {
+    "fields": {
+      "sequence": "u64",
+      "source": "Option<Pin>",
+      "at": "TimePoint"
+    }
+  },
+  "InvestigationProgress": {
+    "fields": {
+      "plan": "Pin",
+      "task": "InvestigationTask",
+      "spent": "u64",
+      "inputs_current": "bool",
+      "wakes": "Vec<InvestigationWake>"
+    }
+  },
+  "CaseArtifact": {
+    "variants": {
+      "Evidence": "Evidence",
+      "Interpretation": "Interpretation",
+      "Constraint": "BusinessConstraint",
+      "Alternative": "Alternative",
+      "Recommendation": "Recommendation",
+      "Assessment": "Assessment",
+      "Resolution": "CaseResolution",
+      "Investigation": "InvestigationTask",
+      "Contribution": "Contribution",
+      "Outcome": "OutcomeReview"
+    }
+  },
+  "CaseArtifactView": {
+    "fields": {
+      "document": "CaseDocument",
+      "author": "RepresentativeId",
+      "current": "bool",
+      "unresolved": "BTreeSet<String>",
+      "resolutions": "BTreeSet<Pin>"
+    }
+  },
+  "ConsensusReport": {
+    "fields": {
+      "recommendation": "Pin",
+      "status": "ConsensusStatus",
+      "supporters": "BTreeSet<PrincipalRef>",
+      "conditional": "BTreeSet<PrincipalRef>",
+      "objections": "BTreeSet<PrincipalRef>",
+      "abstentions": "BTreeSet<PrincipalRef>",
+      "pending": "BTreeSet<PrincipalRef>",
+      "stale": "BTreeSet<PrincipalRef>",
+      "missing_perspectives": "BTreeSet<String>",
+      "unresolved": "BTreeSet<String>",
+      "assessments": "Vec<Pin>"
+    }
+  },
+  "ResolutionIssue": {
+    "variants": {
+      "Condition": "ObjectId",
+      "Question": "String"
+    }
+  },
+  "ResolutionTarget": {
+    "fields": {
+      "record": "Pin",
+      "issue": "ResolutionIssue"
+    }
+  },
+  "CaseResolution": {
+    "doc": "A proposed finding is untrusted until import_evaluated runs the host's independent application verifier over current, permitted evidence.",
+    "fields": {
+      "pin": "Pin",
+      "case": "Pin",
+      "target": "ResolutionTarget",
+      "evidence": "Vec<Pin>",
+      "verifier": "Pin",
+      "finding": "ResolutionFinding",
+      "explanation": "String"
+    }
+  },
+  "DecisionReview": {
+    "fields": {
+      "human": "CallerId",
+      "issuance_version": "Version",
+      "case": "Pin",
+      "policy": "Pin",
+      "recommendation": "Pin",
+      "selected": "Vec<Pin>",
+      "alternatives": "Vec<Pin>",
+      "dependencies": "BTreeSet<Pin>",
+      "consensus": "ConsensusReport",
+      "unresolved": "BTreeSet<String>",
+      "previous_decision": "Option<Pin>"
+    }
+  },
+  "DecisionView": {
+    "fields": {
+      "record": "DecisionRecord",
+      "reviewed": "DecisionReview",
+      "review_required": "bool",
+      "superseded_by": "Option<Pin>"
+    }
+  },
+  "ContributionFamily": {
+    "fields": {
+      "roots": "BTreeSet<Pin>",
+      "contributions": "Vec<Contribution>"
+    }
+  },
+  "AuthorizedBrief": {
+    "fields": {
+      "case": "Pin",
+      "question": "String",
+      "objectives": "Vec<String>",
+      "recommendation": "Recommendation",
+      "alternatives": "Vec<Alternative>",
+      "evidence": "Vec<Evidence>",
+      "resolutions": "Vec<CaseResolution>",
+      "constraints": "Vec<BusinessConstraint>",
+      "interpretations": "Vec<Interpretation>",
+      "assessments": "Vec<Assessment>",
+      "contributions": "Vec<ContributionFamily>",
+      "outcomes": "Vec<OutcomeView>",
+      "consensus": "ConsensusReport",
+      "unresolved": "BTreeSet<String>",
+      "current": "bool"
+    },
+    "defaults": [
+      "outcomes"
+    ]
+  },
+  "Gloss": {
+    "fields": {
+      "interpretation": "Pin",
+      "meaning": "String"
+    }
+  },
+  "PersonalExplanation": {
+    "fields": {
+      "principal": "PrincipalRef",
+      "core": "AuthorizedBrief",
+      "glossary": "BTreeMap<String, Vec<Gloss>>",
+      "detail": "Vec<CaseArtifactView>",
+      "explored": "Vec<CaseArtifactView>"
+    }
+  },
+  "ObservationAttestation": {
+    "fields": {
+      "verifier": "Pin",
+      "receipt": "Pin"
+    }
+  },
+  "ObservationReceipt": {
+    "fields": {
+      "evidence": "Pin",
+      "attestation": "ObservationAttestation"
+    }
+  },
+  "OutcomeView": {
+    "fields": {
+      "record": "OutcomeReview",
+      "decision": "DecisionRecord",
+      "predicted": "Vec<Alternative>",
+      "observed": "Vec<Evidence>",
+      "attestations": "Vec<ObservationReceipt>",
+      "current": "bool",
+      "unresolved": "BTreeSet<String>"
+    }
+  },
+  "DependencyNode": {
+    "fields": {
+      "pin": "Pin",
+      "dependencies": "BTreeSet<Pin>",
+      "mode": "InvalidationMode",
+      "unresolved": "BTreeSet<String>",
+      "invalidated_by": "BTreeSet<Pin>"
+    }
+  },
+  "DependencyChange": {
+    "fields": {
+      "source": "Pin",
+      "stale": "BTreeSet<ObjectId>",
+      "review": "BTreeSet<ObjectId>"
+    }
+  },
+  "CapacityBand": {
+    "fields": {
+      "resource": "ResourceRef",
+      "window": "TimeWindow",
+      "amount": "Quantity",
+      "evidence": "Pin",
+      "certainty": "CapacityCertainty"
+    }
+  },
+  "CapacityCommitment": {
+    "fields": {
+      "pin": "Pin",
+      "principal": "PrincipalRef",
+      "kind": "AllocationKind",
+      "resource": "ResourceRef",
+      "window": "TimeWindow",
+      "amount": "Quantity"
+    }
+  },
+  "CapacitySnapshot": {
+    "doc": "Host-projected authoritative input. Unknown freshness produces an explicitly uncertain report, never proof that a new commitment is feasible.",
+    "fields": {
+      "version": "Version",
+      "fresh": "bool",
+      "bands": "Vec<CapacityBand>",
+      "commitments": "Vec<CapacityCommitment>"
+    }
+  },
+  "CaseOptionRef": {
+    "fields": {
+      "case": "Pin",
+      "option": "Pin"
+    }
+  },
+  "OptionDemand": {
+    "fields": {
+      "option": "CaseOptionRef",
+      "principal": "PrincipalRef",
+      "resources": "Vec<ResourceUse>"
+    }
+  },
+  "CapacityFinding": {
+    "variants": {
+      "Fits": null,
+      "Conditional": null,
+      "OverCapacity": {
+        "minimum_shortfall": "i64"
+      },
+      "Unknown": null
+    }
+  },
+  "CapacitySlice": {
+    "fields": {
+      "resource": "ResourceRef",
+      "window": "TimeWindow",
+      "finding": "CapacityFinding",
+      "options": "Vec<CaseOptionRef>",
+      "commitments": "Vec<Pin>",
+      "evidence": "Vec<Pin>"
+    }
+  },
+  "CapacityReport": {
+    "fields": {
+      "snapshot_version": "Version",
+      "slices": "Vec<CapacitySlice>"
+    }
+  },
+  "CommitmentAssumption": {
+    "doc": "A counterfactual change, never a reservation command. None means assume that an existing commitment is removed; Some means assume it moves to this window.",
+    "fields": {
+      "commitment": "Pin",
+      "moved_to": "Option<TimeWindow>",
+      "explanation": "String"
+    }
+  },
+  "CapacityAssumption": {
+    "doc": "Counterfactual availability for one existing, evidence-bound capacity band. This changes neither the source evidence nor the resource owner's authority.",
+    "fields": {
+      "resource": "ResourceRef",
+      "window": "TimeWindow",
+      "evidence": "Pin",
+      "amount": "Quantity",
+      "explanation": "String"
+    }
+  }
+}

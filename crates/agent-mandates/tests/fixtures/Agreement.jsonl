@@ -1,0 +1,12 @@
+{"events": ["Propose"], "expected": {"a": 0, "agreed": 0, "b": 0, "offer": 1}}
+{"events": ["Propose", "AcceptA"], "expected": {"a": 1, "agreed": 0, "b": 0, "offer": 1}}
+{"events": ["Propose", "AcceptB"], "expected": {"a": 0, "agreed": 0, "b": 1, "offer": 1}}
+{"events": ["Propose", "Counter"], "expected": {"a": 0, "agreed": 0, "b": 0, "offer": 2}}
+{"events": ["Propose", "AcceptA", "AcceptB"], "expected": {"a": 1, "agreed": 1, "b": 1, "offer": 1}}
+{"events": ["Propose", "AcceptA", "Counter"], "expected": {"a": 0, "agreed": 0, "b": 0, "offer": 2}}
+{"events": ["Propose", "AcceptB", "AcceptA"], "expected": {"a": 1, "agreed": 1, "b": 1, "offer": 1}}
+{"events": ["Propose", "AcceptB", "Counter"], "expected": {"a": 0, "agreed": 0, "b": 0, "offer": 2}}
+{"events": ["Propose", "Counter", "AcceptA"], "expected": {"a": 2, "agreed": 0, "b": 0, "offer": 2}}
+{"events": ["Propose", "Counter", "AcceptB"], "expected": {"a": 0, "agreed": 0, "b": 2, "offer": 2}}
+{"events": ["Propose", "Counter", "AcceptA", "AcceptB"], "expected": {"a": 2, "agreed": 2, "b": 2, "offer": 2}}
+{"events": ["Propose", "Counter", "AcceptB", "AcceptA"], "expected": {"a": 2, "agreed": 2, "b": 2, "offer": 2}}

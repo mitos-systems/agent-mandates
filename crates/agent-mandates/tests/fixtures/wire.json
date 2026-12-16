@@ -1,0 +1,14 @@
+[
+  {"kind":"Command","valid":true,"input":{"Spend":{"id":"desk","expected":3,"amount":18446744073709551615}}},
+  {"kind":"Command","valid":false,"input":{"Spend":{"id":"desk","expected":3,"amount":18446744073709551616}}},
+  {"kind":"Command","valid":false,"input":{"Spend":{"id":"desk","expected":3,"amount":-1}}},
+  {"kind":"Command","valid":false,"input":{"Transition":{"id":"desk","expected":1,"to":"Unknown"}}},
+  {"kind":"Command","valid":false,"input":{"Transition":{"id":"desk","expected":1,"to":"Active","principal":"owner"}}},
+  {"kind":"ExchangeRequest","valid":true,"input":{"session":"s","representative":"r","mandate":{"id":"m","version":1},"command":{"Accept":{"expected":2,"proposal":{"id":"p","version":1}}}}},
+  {"kind":"ExchangeRequest","valid":false,"input":{"session":"s","representative":"r","mandate":{"id":"m","version":1},"command":{"Accept":{"expected":2,"proposal":{"id":"p","version":1,"extra":true}}}}},
+  {"kind":"AccessRequest","valid":false,"input":{"operation":"read","resources":["x","x"],"recipients":[],"purpose":"review","amounts":{}}},
+  {"kind":"AccessRequest","valid":true,"input":{"operation":"request_authority","resources":["z","a"],"recipients":[],"purpose":"review","amounts":{}}},
+  {"kind":"AccessRequest","valid":false,"input":["read",[],[],"review",{}]},
+  {"kind":"InvestigationAction","valid":true,"input":"Start"},
+  {"kind":"InvestigationAction","valid":false,"input":"Restart"}
+]

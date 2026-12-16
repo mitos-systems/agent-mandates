@@ -1,0 +1,231 @@
+{
+  "Operation": {
+    "values": [
+      "Invite",
+      "Join",
+      "Reject",
+      "Withdraw",
+      "RequestAuthority",
+      "Correct",
+      "Challenge",
+      "Read",
+      "Disclose",
+      "Inquire",
+      "Contribute",
+      "Interpret",
+      "Assess",
+      "Investigate",
+      "Propose",
+      "Accept",
+      "Delegate",
+      "Commit",
+      "Dispatch"
+    ],
+    "ordered": true,
+    "snake_case": true
+  },
+  "EvidenceKind": {
+    "values": [
+      "Observation",
+      "Assertion",
+      "Inference",
+      "Hypothesis",
+      "ExpressedPreference",
+      "InferredPreference",
+      "Authority"
+    ]
+  },
+  "Relation": {
+    "values": [
+      "Consumes",
+      "Expects",
+      "DependsOn",
+      "Satisfies",
+      "ConflictsWith",
+      "Supports",
+      "Challenges",
+      "Resolves",
+      "DerivedFrom",
+      "Supersedes"
+    ]
+  },
+  "ExchangeProfile": {
+    "values": [
+      "Bilateral",
+      "Deliberation"
+    ]
+  },
+  "SessionState": {
+    "values": [
+      "Invited",
+      "Active",
+      "Agreed",
+      "Closed",
+      "Expired"
+    ]
+  },
+  "Hold": {
+    "values": [
+      "Authority",
+      "StaleInput",
+      "Policy",
+      "Reconciliation"
+    ],
+    "ordered": true
+  },
+  "ExchangeOperation": {
+    "values": [
+      "Invite",
+      "Join",
+      "Ask",
+      "Disclose",
+      "Propose",
+      "Counterpropose",
+      "Accept",
+      "Reject",
+      "Withdraw",
+      "RequestAuthority",
+      "Contribute",
+      "Interpret",
+      "Correct",
+      "Challenge",
+      "Assess",
+      "RequestInvestigation"
+    ]
+  },
+  "AssessmentStatus": {
+    "values": [
+      "Support",
+      "ConditionalSupport",
+      "Objection",
+      "Abstention",
+      "Pending"
+    ]
+  },
+  "OriginKind": {
+    "values": [
+      "HumanIdea",
+      "HumanFraming",
+      "AgentSuggestion",
+      "Synthesis",
+      "Evidence",
+      "Validation",
+      "Correction"
+    ]
+  },
+  "Disagreement": {
+    "values": [
+      "Terminology",
+      "CausalMeaning",
+      "CompetingRequirements"
+    ]
+  },
+  "InvestigationMethod": {
+    "values": [
+      "PublicResearch",
+      "TechnicalTest",
+      "HumanInterview",
+      "HumanJudgment"
+    ]
+  },
+  "InvestigationState": {
+    "values": [
+      "Planned",
+      "Working",
+      "Waiting",
+      "Completed",
+      "Inconclusive",
+      "Failed",
+      "Stale",
+      "Cancelled"
+    ]
+  },
+  "ActionState": {
+    "values": [
+      "Planned",
+      "Authorized",
+      "Dispatching",
+      "Succeeded",
+      "Failed",
+      "UnknownDelivery",
+      "Cancelled"
+    ]
+  },
+  "Lifecycle": {
+    "values": [
+      "Created",
+      "Active",
+      "Paused",
+      "Completed",
+      "Cancelled",
+      "Expired",
+      "Revoked"
+    ],
+    "copy": true
+  },
+  "AuthorityRequestState": {
+    "values": [
+      "Pending",
+      "Resumed",
+      "Declined",
+      "Stale"
+    ]
+  },
+  "HumanInteractionKind": {
+    "values": [
+      "Question",
+      "Exploration",
+      "Idea",
+      "Correction",
+      "ChangedPreference",
+      "NewEvidence"
+    ]
+  },
+  "MessageRoute": {
+    "values": [
+      "TargetedInquiry",
+      "SharedContribution"
+    ]
+  },
+  "ConsensusStatus": {
+    "values": [
+      "QualifiedConsensus",
+      "ConditionalConsensus",
+      "QuorumSupported",
+      "Blocked",
+      "Incomplete",
+      "Stale"
+    ]
+  },
+  "ResolutionFinding": {
+    "values": [
+      "Satisfied",
+      "Inconclusive",
+      "Refuted"
+    ]
+  },
+  "ExplanationDepth": {
+    "values": [
+      "Overview",
+      "Detailed"
+    ]
+  },
+  "InvalidationMode": {
+    "values": [
+      "Recompute",
+      "ReviewOnly"
+    ]
+  },
+  "CapacityCertainty": {
+    "values": [
+      "Confirmed",
+      "Estimated"
+    ]
+  },
+  "AllocationKind": {
+    "values": [
+      "Reservation",
+      "Allocation"
+    ]
+  }
+}

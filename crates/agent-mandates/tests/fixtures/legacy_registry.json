@@ -1,0 +1,153 @@
+{
+  "contract_version": 1,
+  "clock": {
+    "domain": "fixture-ticks",
+    "value": 1
+  },
+  "limits": {
+    "active_instances": 8,
+    "active_per_principal": 4,
+    "retained_instances": 16,
+    "command_receipts": 100,
+    "delegation_depth": 3,
+    "context_refs": 8,
+    "text_bytes": 256,
+    "scope_entries": 16
+  },
+  "principals": {
+    "other": {
+      "available": 100,
+      "spent": 0
+    },
+    "principal": {
+      "available": 40,
+      "spent": 0
+    }
+  },
+  "representatives": {
+    "a": {
+      "id": "a",
+      "actor": "actor-a",
+      "principal": "principal",
+      "mandate": {
+        "id": "mandate-a",
+        "version": 1,
+        "issuer": "human",
+        "principal": "principal",
+        "representative": "a",
+        "objective": "Pursue the authorized objective",
+        "scope": {
+          "operations": [
+            "read",
+            "propose",
+            "delegate"
+          ],
+          "resources": [
+            "resource"
+          ],
+          "recipients": [
+            "other"
+          ],
+          "purposes": [
+            "evaluate"
+          ]
+        },
+        "constraints": {
+          "not_before": 0,
+          "amount_ceilings": {
+            "resource": 10
+          },
+          "approval_required": []
+        },
+        "expires_at": {
+          "domain": "fixture-ticks",
+          "value": 100
+        },
+        "parent": null,
+        "issuance_version": 1,
+        "delegation_depth": 3,
+        "budget": 60
+      },
+      "version": 2,
+      "lifecycle": "Active",
+      "available_budget": 60,
+      "spent": 0,
+      "prepared": null
+    }
+  },
+  "commands": [
+    {
+      "caller": "human",
+      "key": "spawn-a",
+      "command": {
+        "Spawn": {
+          "actor": "actor-a",
+          "mandate": {
+            "id": "mandate-a",
+            "version": 1,
+            "issuer": "human",
+            "principal": "principal",
+            "representative": "a",
+            "objective": "Pursue the authorized objective",
+            "scope": {
+              "operations": [
+                "read",
+                "propose",
+                "delegate"
+              ],
+              "resources": [
+                "resource"
+              ],
+              "recipients": [
+                "other"
+              ],
+              "purposes": [
+                "evaluate"
+              ]
+            },
+            "constraints": {
+              "not_before": 0,
+              "amount_ceilings": {
+                "resource": 10
+              },
+              "approval_required": []
+            },
+            "expires_at": {
+              "domain": "fixture-ticks",
+              "value": 100
+            },
+            "parent": null,
+            "issuance_version": 1,
+            "delegation_depth": 3,
+            "budget": 60
+          }
+        }
+      },
+      "receipt": {
+        "representative": "a",
+        "version": 1,
+        "affected": [
+          "a"
+        ]
+      }
+    },
+    {
+      "caller": "human",
+      "key": "a-Active-1",
+      "command": {
+        "Transition": {
+          "id": "a",
+          "expected": 1,
+          "to": "Active"
+        }
+      },
+      "receipt": {
+        "representative": "a",
+        "version": 2,
+        "affected": [
+          "a"
+        ]
+      }
+    }
+  ]
+}

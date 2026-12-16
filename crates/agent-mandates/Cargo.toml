@@ -1,0 +1,16 @@
+[package]
+name = "agent-mandates"
+description = "Delegated authority, controlled information exchange and agreement between agents"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mandates-contract.workspace = true
+mandates-rules.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
