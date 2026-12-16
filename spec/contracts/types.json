@@ -10,10 +10,21 @@
     "ClockDomain",
     "ObjectId"
   ],
+  "docs": {
+    "PrincipalRef": "Person or organization represented by a mandate.",
+    "CallerId": "Host identifier for an authenticated caller or actor.",
+    "RepresentativeId": "Identity of one representative in the registry.",
+    "MandateId": "Identity of one grant across revisions.",
+    "ResourceRef": "Exact host resource selector or metered unit.",
+    "Purpose": "Host-defined use for which access is requested.",
+    "ClockDomain": "Name of the clock used to interpret a time value.",
+    "ObjectId": "Opaque reference to a versioned domain object.",
+    "Version": "Shared v1 revision number. See the typed module for domain-specific revisions."
+  },
   "errors": {
     "Denied": "operation unavailable",
     "Stale": "stale authorized state",
-    "Conflict": "idempotency key reused with a different command",
+    "Conflict": "request conflicts with existing state or retry history",
     "Invalid": "invalid contract or transition",
     "Limit": "bounded capacity exhausted",
     "Clock": "clock domain mismatch or time moved backwards"

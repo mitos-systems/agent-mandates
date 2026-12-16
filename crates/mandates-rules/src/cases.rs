@@ -417,8 +417,10 @@ impl CaseWorkspace {
             },
             unresolved,
         )?;
-        if let CaseArtifact::Contribution(c) = &document.artifact
-            && let Some(original) = &c.correction_of
+        if let CaseArtifact::Contribution(Contribution {
+            correction_of: Some(original),
+            ..
+        }) = &document.artifact
         {
             graph.supersede(original, &pin)?;
         }

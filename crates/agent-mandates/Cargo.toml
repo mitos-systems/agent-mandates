@@ -3,6 +3,7 @@ name = "agent-mandates"
 description = "Delegated authority, controlled information exchange and agreement between agents"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [lints]

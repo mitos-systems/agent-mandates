@@ -1,5 +1,6 @@
 {
   "Pin": {
+    "doc": "Object identity paired with an exact revision.",
     "fields": {
       "id": "ObjectId",
       "version": "Version"
@@ -7,6 +8,7 @@
     "ordered": true
   },
   "Audience": {
+    "doc": "Principals and purpose covered by a policy revision.",
     "fields": {
       "principals": "BTreeSet<PrincipalRef>",
       "purpose": "Purpose",
@@ -14,6 +16,7 @@
     }
   },
   "Provenance": {
+    "doc": "Authorship, timing and disclosure context of a claim.",
     "fields": {
       "source": "Option<Pin>",
       "author": "CallerId",
@@ -24,6 +27,7 @@
     }
   },
   "Evidence": {
+    "doc": "Claim with its source, dependencies and uncertainty.",
     "fields": {
       "pin": "Pin",
       "kind": "EvidenceKind",
@@ -42,12 +46,14 @@
     }
   },
   "TimeWindow": {
+    "doc": "Half-open interval in one clock domain.",
     "fields": {
       "start": "TimePoint",
       "end": "TimePoint"
     }
   },
   "ResourceUse": {
+    "doc": "Demand for a resource during a time window.",
     "fields": {
       "resource": "ResourceRef",
       "amount": "Option<Quantity>",
@@ -56,6 +62,7 @@
     }
   },
   "Adjustability": {
+    "doc": "Whether a business constraint can change and under what conditions.",
     "variants": {
       "Fixed": null,
       "Adjustable": {
@@ -76,6 +83,7 @@
     }
   },
   "PredictedOutcome": {
+    "doc": "Expected result and stated uncertainty of an option.",
     "fields": {
       "description": "String",
       "quantity": "Option<Quantity>",
@@ -84,6 +92,7 @@
     }
   },
   "Alternative": {
+    "doc": "Candidate choice including costs, assumptions and tradeoffs.",
     "fields": {
       "pin": "Pin",
       "title": "String",
@@ -96,6 +105,7 @@
     }
   },
   "Relationship": {
+    "doc": "Directed relation between pinned case records.",
     "fields": {
       "from": "Pin",
       "relation": "Relation",
@@ -103,6 +113,7 @@
     }
   },
   "Participant": {
+    "doc": "Principal and representatives involved in deliberation.",
     "fields": {
       "principal": "PrincipalRef",
       "representatives": "BTreeSet<RepresentativeId>",
@@ -112,6 +123,7 @@
     }
   },
   "ConsensusPolicy": {
+    "doc": "Required voices, quorum and decision authority for a case.",
     "fields": {
       "pin": "Pin",
       "required": "BTreeSet<PrincipalRef>",
@@ -122,6 +134,7 @@
     }
   },
   "DecisionCase": {
+    "doc": "Question, participants and criteria for closing a decision.",
     "fields": {
       "pin": "Pin",
       "question": "String",
@@ -139,6 +152,16 @@
     }
   },
   "SessionLimits": {
+    "field_docs": {
+      "messages": "Maximum messages in the session.",
+      "spend": "Work budget enforced by the host.",
+      "query_count": "Maximum queries in the session.",
+      "queued": "Maximum pending session deliveries per recipient.",
+      "context_bytes": "Maximum context size in bytes.",
+      "retries": "Retry allowance enforced by the host.",
+      "backoff": "Delay between retries in host units.",
+      "no_progress": "Host limit on iterations without progress."
+    },
     "doc": "ExchangeBook enforces messages, query_count, queued and context_bytes. The host meters spend and controls retries, backoff and no_progress.",
     "fields": {
       "messages": "u64",
@@ -152,6 +175,7 @@
     }
   },
   "ExchangeSession": {
+    "doc": "Versioned conversation state including participants, holds and active proposal.",
     "fields": {
       "pin": "Pin",
       "case": "Pin",
@@ -169,6 +193,7 @@
     }
   },
   "Exchange": {
+    "doc": "One attributed operation within a conversation.",
     "fields": {
       "id": "ObjectId",
       "session": "ObjectId",
@@ -184,6 +209,7 @@
     }
   },
   "TermValue": {
+    "doc": "Scalar, quantity or object reference used in an offer.",
     "variants": {
       "Text": "String",
       "Integer": "i64",
@@ -193,6 +219,7 @@
     }
   },
   "Proposal": {
+    "doc": "Exact terms offered to a specific set of participants.",
     "fields": {
       "pin": "Pin",
       "session": "ObjectId",
@@ -207,6 +234,7 @@
     }
   },
   "Acceptance": {
+    "doc": "Consent by one representative to a proposal revision.",
     "fields": {
       "proposal": "Pin",
       "representative": "RepresentativeId",
@@ -216,6 +244,7 @@
     }
   },
   "Agreement": {
+    "doc": "Matching acceptances of a proposal. Commitment requires a separate effect.",
     "fields": {
       "pin": "Pin",
       "proposal": "Pin",
@@ -223,6 +252,7 @@
     }
   },
   "Condition": {
+    "doc": "Criteria and dependencies for resolving a requirement.",
     "fields": {
       "id": "ObjectId",
       "dependencies": "Vec<Pin>",
@@ -230,6 +260,7 @@
     }
   },
   "Recommendation": {
+    "doc": "Suggested alternatives with conditions and outstanding questions.",
     "fields": {
       "pin": "Pin",
       "question": "Pin",
@@ -242,6 +273,7 @@
     }
   },
   "Assessment": {
+    "doc": "Position on a recommendation under a specific roster and policy.",
     "fields": {
       "pin": "Pin",
       "principal": "PrincipalRef",
@@ -257,6 +289,7 @@
     }
   },
   "HumanPosition": {
+    "doc": "Preference recorded from an authenticated human.",
     "fields": {
       "pin": "Pin",
       "human": "CallerId",
@@ -265,6 +298,7 @@
     }
   },
   "DecisionRecord": {
+    "doc": "Human choice with rationale, evidence and dissent.",
     "fields": {
       "pin": "Pin",
       "human": "CallerId",
@@ -281,6 +315,7 @@
     }
   },
   "Attribution": {
+    "doc": "Known, joint, disputed or unknown authorship.",
     "variants": {
       "Known": "BTreeSet<CallerId>",
       "Joint": "BTreeSet<CallerId>",
@@ -289,6 +324,7 @@
     }
   },
   "Contribution": {
+    "doc": "Shared content with origin, audience and correction history.",
     "fields": {
       "pin": "Pin",
       "content": "String",
@@ -301,6 +337,7 @@
     }
   },
   "Interpretation": {
+    "doc": "Meaning assigned to a contribution and its assumptions.",
     "fields": {
       "pin": "Pin",
       "contribution": "Pin",
@@ -317,6 +354,7 @@
     }
   },
   "InvestigationTask": {
+    "doc": "Work plan or task state for an evidence question.",
     "fields": {
       "pin": "Pin",
       "question": "Pin",
@@ -336,6 +374,7 @@
     }
   },
   "InvestigationReceipt": {
+    "doc": "Evidence and remaining uncertainty at completion.",
     "fields": {
       "question": "Pin",
       "evidence": "Vec<Pin>",
@@ -344,6 +383,7 @@
     }
   },
   "ActionRecord": {
+    "doc": "Authority, reservations and delivery history for a proposed effect.",
     "fields": {
       "pin": "Pin",
       "authorizing_record": "Pin",
@@ -359,6 +399,7 @@
     }
   },
   "OutcomeReview": {
+    "doc": "Comparison of predictions with observed results.",
     "fields": {
       "pin": "Pin",
       "decision": "Pin",
@@ -377,6 +418,14 @@
     }
   },
   "RegistryEvent": {
+    "field_docs": {
+      "contract_version": "Wire version in force at execution.",
+      "caller": "Authenticated identity supplied by the host.",
+      "at": "Clock reading on first successful application.",
+      "key": "Stable request key scoped to caller and operation.",
+      "command": "Exact accepted payload.",
+      "receipt": "Original receipt checked during replay."
+    },
     "doc": "A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.",
     "fields": {
       "contract_version": "u32",

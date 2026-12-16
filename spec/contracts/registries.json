@@ -1,5 +1,6 @@
 {
   "Operation": {
+    "doc": "Capability checked against each mandate in the active chain.",
     "values": [
       "Invite",
       "Join",
@@ -25,6 +26,7 @@
     "snake_case": true
   },
   "EvidenceKind": {
+    "doc": "Basis of a claim, including the distinction between expressed and inferred preferences.",
     "values": [
       "Observation",
       "Assertion",
@@ -36,6 +38,7 @@
     ]
   },
   "Relation": {
+    "doc": "Directed link between two versioned artifacts.",
     "values": [
       "Consumes",
       "Expects",
@@ -50,12 +53,14 @@
     ]
   },
   "ExchangeProfile": {
+    "doc": "Select bilateral negotiation or multi-party deliberation.",
     "values": [
       "Bilateral",
       "Deliberation"
     ]
   },
   "SessionState": {
+    "doc": "Lifecycle of a conversation from invitation through agreement or closure.",
     "values": [
       "Invited",
       "Active",
@@ -65,6 +70,7 @@
     ]
   },
   "Hold": {
+    "doc": "Reason a session may restrict further operations.",
     "values": [
       "Authority",
       "StaleInput",
@@ -74,6 +80,7 @@
     "ordered": true
   },
   "ExchangeOperation": {
+    "doc": "Action recorded in an exchange notice.",
     "values": [
       "Invite",
       "Join",
@@ -94,6 +101,7 @@
     ]
   },
   "AssessmentStatus": {
+    "doc": "Position of a principal on a recommendation.",
     "values": [
       "Support",
       "ConditionalSupport",
@@ -103,6 +111,7 @@
     ]
   },
   "OriginKind": {
+    "doc": "Source of an idea or change in a contribution.",
     "values": [
       "HumanIdea",
       "HumanFraming",
@@ -114,6 +123,7 @@
     ]
   },
   "Disagreement": {
+    "doc": "How two interpretations differ.",
     "values": [
       "Terminology",
       "CausalMeaning",
@@ -121,6 +131,7 @@
     ]
   },
   "InvestigationMethod": {
+    "doc": "Type of work and whether it requires human participation.",
     "values": [
       "PublicResearch",
       "TechnicalTest",
@@ -129,6 +140,7 @@
     ]
   },
   "InvestigationState": {
+    "doc": "Progress of a governed investigation.",
     "values": [
       "Planned",
       "Working",
@@ -141,6 +153,7 @@
     ]
   },
   "ActionState": {
+    "doc": "Reservation and delivery status. Reconcile unknown delivery using the original dispatch key.",
     "values": [
       "Planned",
       "Authorized",
@@ -152,6 +165,7 @@
     ]
   },
   "Lifecycle": {
+    "doc": "Representative state. Only active representatives can exercise authority.",
     "values": [
       "Created",
       "Active",
@@ -164,6 +178,7 @@
     "copy": true
   },
   "AuthorityRequestState": {
+    "doc": "Progress of a request to change a mandate.",
     "values": [
       "Pending",
       "Resumed",
@@ -172,6 +187,7 @@
     ]
   },
   "HumanInteractionKind": {
+    "doc": "Purpose of private input from a human.",
     "values": [
       "Question",
       "Exploration",
@@ -182,12 +198,14 @@
     ]
   },
   "MessageRoute": {
+    "doc": "Select a catalog inquiry or a shared contribution.",
     "values": [
       "TargetedInquiry",
       "SharedContribution"
     ]
   },
   "ConsensusStatus": {
+    "doc": "Result of evaluating assessments under the consensus policy.",
     "values": [
       "QualifiedConsensus",
       "ConditionalConsensus",
@@ -198,6 +216,7 @@
     ]
   },
   "ResolutionFinding": {
+    "doc": "Result of verifying evidence for a specific issue.",
     "values": [
       "Satisfied",
       "Inconclusive",
@@ -205,24 +224,28 @@
     ]
   },
   "ExplanationDepth": {
+    "doc": "Amount of supporting detail to include in a personal explanation.",
     "values": [
       "Overview",
       "Detailed"
     ]
   },
   "InvalidationMode": {
+    "doc": "How to handle changes to a dependency.",
     "values": [
       "Recompute",
       "ReviewOnly"
     ]
   },
   "CapacityCertainty": {
+    "doc": "Whether a capacity estimate has been confirmed.",
     "values": [
       "Confirmed",
       "Estimated"
     ]
   },
   "AllocationKind": {
+    "doc": "How an existing commitment uses capacity.",
     "values": [
       "Reservation",
       "Allocation"

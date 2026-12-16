@@ -61,12 +61,17 @@ def schema(t):
     raise ValueError(t)
 
 
-def rust_fields(fields, visibility, defaults=()):
+def rust_fields(fields, visibility, defaults=(), field_docs=None):
+    field_docs = field_docs or {}
+    if unknown := field_docs.keys() - fields.keys():
+        raise ValueError(f"unknown documented fields {unknown}")
+
     def field(k, t):
         attr = "#[serde(default)]" if k in defaults else ""
         if t.startswith("BTreeSet<"):
             attr += '#[serde(deserialize_with = "crate::unique_set")]'
-        return f"{attr}{visibility}{k}: {t}"
+        doc = f"#[doc = {json.dumps(field_docs[k], ensure_ascii=False)}]" if k in field_docs else ""
+        return f"{doc}{attr}{visibility}{k}: {t}"
     return ",".join(field(k, t) for k, t in fields.items())
 
 
@@ -76,12 +81,12 @@ def definition(name, item):
         derives.extend(["PartialOrd", "Ord"])
     if item.get("copy"):
         derives.append("Copy")
-    if "doc" in item:
-        rust.append("/// " + item["doc"])
+    rust.append("/// " + item["doc"])
     rust.append("#[derive(" + ", ".join(derives) + ")]")
     rust.append("#[serde(deny_unknown_fields)]")
     if "fields" in item:
-        rust.append("pub struct " + name + "{" + rust_fields(item["fields"], "pub ", item.get("defaults", ())) + "}")
+        fields = rust_fields(item["fields"], "pub ", item.get("defaults", ()), item.get("field_docs"))
+        rust.append("pub struct " + name + "{" + fields + "}")
         result = schema(item["fields"])
         for field in item.get("defaults", ()):
             result["required"].remove(field)
@@ -122,6 +127,7 @@ docs = ["# Agent Mandates v" + str(types["version"]), "",
         "Generated from the contract files by `tools/generate.py`.", "", "## Requests", ""]
 defs = {}
 for name in types["identifiers"] + ["Version"]:
+    rust.append("/// " + types["docs"][name])
     scalar = "u64" if name == "Version" else "String"
     defs[name] = schema(scalar)
     copy = "Copy," if scalar == "u64" else ""
@@ -129,6 +135,7 @@ for name in types["identifiers"] + ["Version"]:
                 f"#[serde(transparent)] pub struct {name}(pub {scalar});")
     if scalar == "String":
         rust.append(f"impl From<&str> for {name} {{fn from(s: &str) -> Self {{Self(s.into())}}}}")
+rust.append("/// Stable refusal codes for v1 clients. Host diagnostics can carry additional detail.")
 defs["Error"] = {"enum": list(types["errors"])}
 rust.append("#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error, Serialize, Deserialize)] pub enum Error {")
 for name, message in types["errors"].items():
@@ -137,7 +144,8 @@ rust.append("}")
 for name, item in items.items():
     defs[name] = definition(name, item)
     if name in commands:
-        docs.append(f'- **{name}** — ' + ", ".join(item.get("variants", item.get("fields", {}))))
+        docs.append(f'- **{name}** — {item["doc"]} ' + ", ".join(
+            f"`{key}`" for key in item.get("variants", item.get("fields", {}))))
 
 rust.append("/// Select a request type from a trusted endpoint before decoding JSON.")
 rust.append("#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub enum RequestKind {" + ",".join(commands) + "}")
@@ -157,6 +165,7 @@ for state, machine in load("machines").items():
         raise ValueError(f"invalid state or event vocabulary for {state}")
     arg = state if state == "Lifecycle" else state.removesuffix("State") + "Event"
     if arg != state:
+        rust.append(f"/// Events accepted by the [{state}] transition table.")
         rust.append("#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub enum " + arg + "{" + ",".join(events) + "}")
     elif events != items[state]["values"]:
         raise ValueError("lifecycle events must name target states")

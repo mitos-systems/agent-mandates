@@ -55,14 +55,10 @@ impl ExchangeBook {
                     return Err(Error::Limit);
                 }
                 for term in terms.terms.values() {
-                    if let TermValue::Reference(pin) = term
-                        && !dependencies.contains(pin)
-                    {
+                    if matches!(term, TermValue::Reference(pin) if !dependencies.contains(pin)) {
                         return Err(Error::Invalid);
                     }
-                    if let TermValue::Quantity(q) = term
-                        && q.minimum > q.maximum
-                    {
+                    if matches!(term, TermValue::Quantity(q) if q.minimum > q.maximum) {
                         return Err(Error::Invalid);
                     }
                 }

@@ -432,8 +432,8 @@ impl InformationSpace {
                     return Err(Error::Denied);
                 }
                 let (c, q) = self.question(catalog, name)?;
-                if let OutboundContent::Protocol(notice) = &command.content
-                    && (notice.operation != ExchangeOperation::Ask || notice.session != c.session)
+                if matches!(&command.content, OutboundContent::Protocol(notice)
+                    if notice.operation != ExchangeOperation::Ask || notice.session != c.session)
                 {
                     return Err(Error::Denied);
                 }

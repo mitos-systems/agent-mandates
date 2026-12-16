@@ -1,66 +1,31 @@
 //! An issuer funds a desk. The desk delegates a narrower read-only assignment.
 //! All identities and time values here come from a synthetic host.
-use agent_mandates::{typed::*, *};
+use agent_mandates::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn main() -> Result<(), Error> {
-    let now = TimePoint {
-        domain: "ticks".into(),
-        value: 1,
-    };
-    let owner: PrincipalRef = "company".into();
-    let issuer: CallerId = "manager".into();
-    let authority = AuthoritySnapshot {
-        fresh: true,
-        principals: BTreeMap::from([(
-            owner.clone(),
-            IssuanceAuthority {
-                version: Version(1),
-                issuers: BTreeSet::from([issuer.clone()]),
-            },
-        )]),
-    };
+    let now = TimePoint::new("ticks", 1);
+    let issuer = CallerId::from("manager");
+    let authority = AuthoritySnapshot::fresh_single("company", issuer.clone(), Version(1));
     let mut registry = Registry::new(
         now.clone(),
-        Limits {
-            active_instances: 2,
-            active_per_principal: 2,
-            retained_instances: 2,
-            command_receipts: 10,
-            delegation_depth: 1,
-            context_refs: 8,
-            text_bytes: 256,
-            scope_entries: 8,
-        },
-        BTreeMap::from([(owner.clone(), 100)]),
+        Limits::small(),
+        [("company".into(), 100)].into(),
     );
-    let desk = ExecutionMandate {
-        id: "desk-grant".into(),
-        version: Version(1),
-        issuer: issuer.clone(),
-        principal: owner,
-        representative: "desk".into(),
-        objective: "Evaluate supplier quotes".into(),
-        scope: Scope {
-            operations: BTreeSet::from([Operation::Read, Operation::Propose, Operation::Delegate]),
-            resources: BTreeSet::from(["quotes".into()]),
-            recipients: BTreeSet::new(),
-            purposes: BTreeSet::from(["evaluate".into()]),
-        },
-        constraints: AuthorityConstraints {
-            not_before: 0,
-            amount_ceilings: BTreeMap::new(),
-            approval_required: BTreeSet::new(),
-        },
-        expires_at: TimePoint {
-            value: 10,
-            ..now.clone()
-        },
-        parent: None,
-        issuance_version: Version(1),
-        delegation_depth: 1,
-        budget: 60,
-    };
+    let desk = MandateBuilder::new(
+        "desk-grant",
+        "company",
+        issuer.clone(),
+        "desk",
+        "Evaluate supplier quotes",
+        TimePoint::new("ticks", 10),
+    )
+    .operations([Operation::Read, Operation::Propose, Operation::Delegate])
+    .resource("quotes")
+    .purpose("evaluate")
+    .depth(DelegationDepth(1))
+    .budget(ExecutionBudget(60))
+    .build(&registry, &authority, &now)?;
     let mut reader = desk.child(
         "read-grant".into(),
         "reader".into(),
@@ -76,21 +41,14 @@ fn main() -> Result<(), Error> {
             &authority,
             &now,
             actor,
-            Command::Spawn {
-                actor: actor.into(),
-                mandate: Box::new(mandate),
-            },
+            Command::spawn(actor, mandate),
         )?;
         registry.apply(
             &issuer,
             &authority,
             &now,
             actor,
-            Command::Transition {
-                id: receipt.representative,
-                expected: receipt.version,
-                to: Lifecycle::Active,
-            },
+            receipt.transition(Lifecycle::Active),
         )?;
     }
     let request = AccessRequest {
