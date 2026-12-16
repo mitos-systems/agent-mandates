@@ -137,7 +137,17 @@ pub struct CaseAccess<'a, 'g> {
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Handover {
+    approved_by: CallerId,
+    case: Pin,
+    previous: Pin,
+    at: TimePoint,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct CaseEntry {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    handover: Option<Handover>,
     document: CaseDocument,
     session: ObjectId,
     publication: Pin,
@@ -203,7 +213,35 @@ impl CaseWorkspace {
         session: &ObjectId,
         publication: &Pin,
     ) -> Result<Pin, Error> {
-        self.import_checked(access, session, publication, None, None)
+        self.import_checked(access, session, publication, None, None, None)
+    }
+
+    /// Admit a successor's exact publication with the authenticated case
+    /// owner's approval. The case pin binds the current roster and policy.
+    /// Prior revisions and their attribution are never rewritten.
+    pub fn import_successor(
+        &mut self,
+        access: &CaseAccess<'_, '_>,
+        session: &ObjectId,
+        publication: &Pin,
+        owner: &AuthenticatedHuman,
+        expected_case: &Pin,
+        previous: &Pin,
+    ) -> Result<Pin, Error> {
+        let d = self.authorize_case(access)?;
+        if owner.principal != d.owner || !access.gate.authority.can_issue(&d.owner, &owner.caller) {
+            return Err(Error::Denied);
+        }
+        if &d.header.pin != expected_case {
+            return Err(Error::Stale);
+        }
+        let approval = Handover {
+            approved_by: owner.caller.clone(),
+            case: expected_case.clone(),
+            previous: previous.clone(),
+            at: access.gate.now.clone(),
+        };
+        self.import_checked(access, session, publication, None, None, Some(approval))
     }
 
     fn import_checked(
@@ -213,6 +251,7 @@ impl CaseWorkspace {
         publication: &Pin,
         verifier: Option<&dyn CaseEvidenceVerifier>,
         observation_verifier: Option<&dyn CaseObservationVerifier>,
+        handover: Option<Handover>,
     ) -> Result<Pin, Error> {
         self.case_time(access.gate)?;
         let p = access.exchanges.case_publication(
@@ -336,22 +375,55 @@ impl CaseWorkspace {
         if let CaseArtifact::Outcome(outcome) = &document.artifact {
             self.check_outcome(access, outcome, &p.audience)?;
         }
-        if let Some(old) = self.entries.get(&pin.id).and_then(|v| v.last()) {
-            if old.author != p.object.author {
-                return Err(Error::Denied);
+        let old = self.entries.get(&pin.id).and_then(|v| v.last());
+        if let Some(approval) = &handover {
+            let expected = Pin {
+                id: approval.previous.id.clone(),
+                version: approval.previous.version.next()?,
+            };
+            if expected != pin {
+                return Err(Error::Stale);
             }
+        }
+        if let Some(old) = old {
             if old.publication == *publication
                 && old.session == *session
                 && old.document == document
                 && old.observation == observation
+                && old.author == p.object.author
+                && handover.as_ref().is_none_or(|h| {
+                    old.handover.as_ref().is_some_and(|prior| {
+                        prior.approved_by == h.approved_by
+                            && prior.case == h.case
+                            && prior.previous == h.previous
+                    })
+                })
             {
                 return Ok(pin);
+            }
+            if let Some(approval) = &handover {
+                if old.document.artifact.pin() != &approval.previous {
+                    return Err(Error::Stale);
+                }
+                if old.author == p.object.author {
+                    return Err(Error::Invalid);
+                }
+                match (&old.document.artifact, &document.artifact) {
+                    (CaseArtifact::Recommendation(_), CaseArtifact::Recommendation(_)) => {}
+                    (CaseArtifact::Assessment(a), CaseArtifact::Assessment(b))
+                        if a.principal == b.principal => {}
+                    _ => return Err(Error::Denied),
+                }
+            } else if old.author != p.object.author {
+                return Err(Error::Denied);
             }
             if std::mem::discriminant(&old.document.artifact)
                 != std::mem::discriminant(&document.artifact)
             {
                 return Err(Error::Invalid);
             }
+        } else if handover.is_some() {
+            return Err(Error::Stale);
         }
         let (mut dependencies, unresolved) = document.artifact.references();
         let resolutions = self.resolution_lineage(access, &document.artifact)?;
@@ -403,8 +475,11 @@ impl CaseWorkspace {
             }
             _ => {}
         }
-        let mut graph = self.graph.clone();
-        graph.put(
+        let original = match &document.artifact {
+            CaseArtifact::Contribution(c) => c.correction_of.as_ref(),
+            _ => None,
+        };
+        self.graph.put_replacing(
             pin.clone(),
             dependencies,
             if matches!(
@@ -416,19 +491,13 @@ impl CaseWorkspace {
                 InvalidationMode::Recompute
             },
             unresolved,
+            original,
         )?;
-        if let CaseArtifact::Contribution(Contribution {
-            correction_of: Some(original),
-            ..
-        }) = &document.artifact
-        {
-            graph.supersede(original, &pin)?;
-        }
-        self.graph = graph;
         self.entries
             .entry(pin.id.clone())
             .or_default()
             .push(CaseEntry {
+                handover,
                 document,
                 session: session.clone(),
                 publication: publication.clone(),

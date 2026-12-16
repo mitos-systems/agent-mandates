@@ -22,7 +22,7 @@ impl CaseWorkspace {
         publication: &Pin,
         verifier: &dyn CaseObservationVerifier,
     ) -> Result<Pin, Error> {
-        self.import_checked(access, session, publication, None, Some(verifier))
+        self.import_checked(access, session, publication, None, Some(verifier), None)
     }
     pub(super) fn verify_observation(
         &self,

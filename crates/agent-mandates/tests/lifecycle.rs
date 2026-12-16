@@ -855,7 +855,7 @@ fn only_new_commands_emit_events_and_conflicts_have_distinct_causes() {
 #[test]
 fn full_registry_can_grow_then_close_without_losing_retries() {
     let mut l = limits();
-    l.command_receipts = 2;
+    l.command_receipts = 3;
     l.retained_instances = 1;
     let mut r = Registry::new(time(0), l, [("principal".into(), 100)].into());
     active(&mut r, "a", 40);
@@ -867,6 +867,10 @@ fn full_registry_can_grow_then_close_without_losing_retries() {
             command_receipts: 2
         }
     );
+    // A historical registry could fill the last slot before cleanup.
+    let mut legacy = serde_json::to_value(&r).unwrap();
+    legacy["limits"]["command_receipts"] = 2.into();
+    r = serde_json::from_value(legacy).unwrap();
     let before = r.clone();
     let close = Command::Transition {
         id: "a".into(),
@@ -902,10 +906,11 @@ fn full_registry_can_grow_then_close_without_losing_retries() {
         )
     };
     assert_eq!(issue(&mut r, "b"), Err(ApplyError::RetainedCapacity));
-    r.grow_retention(2, 4).unwrap();
+    r.grow_retention(2, 5).unwrap();
     issue(&mut r, "b").unwrap();
     assert!(issue(&mut r, "a").unwrap().1.is_none());
-    assert_eq!(r.limits().command_receipts, 4);
+    assert_eq!(r.limits().command_receipts, 5);
+    assert_eq!(r.reserved_receipts(), 1);
     assert_eq!(r.usage().command_receipts, 4);
 }
 
@@ -953,5 +958,84 @@ fn builder_checks_scope_authority_and_time_before_spawn() {
             Command::spawn("actor", m)
         ),
         Err(Error::Denied)
+    );
+}
+
+#[test]
+fn reserved_receipts_allow_cleanup_and_checkpoint_replay() {
+    let mut l = limits();
+    l.command_receipts = 3;
+    let mut r = Registry::new(time(0), l, BTreeMap::from([("principal".into(), 100)]));
+    active(&mut r, "a", 40);
+    let spend = Command::Spend {
+        id: "a".into(),
+        expected: Version(2),
+        amount: 1,
+    };
+    let before = r.clone();
+    assert_eq!(apply(&mut r, "paid", spend.clone()), Err(Error::Limit));
+    assert_eq!(r, before);
+    let mut full = r.clone();
+    transition(&mut full, "a", Lifecycle::Revoked).unwrap();
+    assert_eq!(
+        full.principal_budget(&"principal".into())
+            .unwrap()
+            .available,
+        100
+    );
+
+    assert_eq!(r.checkpoint_receipts(1), 1);
+    let checkpoint = r.clone();
+    let caller = CallerId::from("human");
+    let auth = authority();
+    let activate = Command::Transition {
+        id: "a".into(),
+        expected: Version(1),
+        to: Lifecycle::Active,
+    };
+    let retry = r
+        .apply_with_event(&caller, &auth, &time(2), "a-Active-1", activate)
+        .unwrap();
+    assert!(retry.1.is_none());
+    let paid = r
+        .apply_with_event(&caller, &auth, &time(3), "paid", spend.clone())
+        .unwrap();
+    let retry = r
+        .apply_with_event(&caller, &auth, &time(4), "paid", spend)
+        .unwrap();
+    assert_eq!(retry.0, paid.0);
+    assert!(retry.1.is_none());
+    let event = paid.1.unwrap();
+    assert_eq!(event.at, time(3));
+    assert!(
+        serde_json::to_value(&event)
+            .unwrap()
+            .get("funding")
+            .is_none()
+    );
+    let revoke = r
+        .apply_with_event(
+            &caller,
+            &auth,
+            &time(5),
+            "end",
+            Command::Transition {
+                id: "a".into(),
+                expected: Version(3),
+                to: Lifecycle::Revoked,
+            },
+        )
+        .unwrap()
+        .1
+        .unwrap();
+    assert_eq!(
+        checkpoint
+            .replay([(&event, &auth), (&revoke, &auth)])
+            .unwrap(),
+        r
+    );
+    assert_eq!(
+        r.principal_budget(&"principal".into()).unwrap().available,
+        99
     );
 }

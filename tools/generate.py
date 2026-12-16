@@ -61,13 +61,18 @@ def schema(t):
     raise ValueError(t)
 
 
-def rust_fields(fields, visibility, defaults=(), field_docs=None):
+def rust_fields(fields, visibility, defaults=(), field_docs=None, omit_none=()):
+    for name in omit_none:
+        if not fields.get(name, "").startswith("Option<"):
+            raise ValueError(f"omit_none requires an optional field: {name}")
     field_docs = field_docs or {}
     if unknown := field_docs.keys() - fields.keys():
         raise ValueError(f"unknown documented fields {unknown}")
 
     def field(k, t):
         attr = "#[serde(default)]" if k in defaults else ""
+        if k in omit_none:
+            attr += '#[serde(skip_serializing_if = "Option::is_none")]'
         if t.startswith("BTreeSet<"):
             attr += '#[serde(deserialize_with = "crate::unique_set")]'
         doc = f"#[doc = {json.dumps(field_docs[k], ensure_ascii=False)}]" if k in field_docs else ""
@@ -85,7 +90,7 @@ def definition(name, item):
     rust.append("#[derive(" + ", ".join(derives) + ")]")
     rust.append("#[serde(deny_unknown_fields)]")
     if "fields" in item:
-        fields = rust_fields(item["fields"], "pub ", item.get("defaults", ()), item.get("field_docs"))
+        fields = rust_fields(item["fields"], "pub ", item.get("defaults", ()), item.get("field_docs"), item.get("omit_none", ()))
         rust.append("pub struct " + name + "{" + fields + "}")
         result = schema(item["fields"])
         for field in item.get("defaults", ()):

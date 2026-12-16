@@ -70,6 +70,19 @@ impl DependencyGraph {
         mode: InvalidationMode,
         unresolved: BTreeSet<String>,
     ) -> Result<DependencyChange, Error> {
+        self.put_replacing(pin, dependencies, mode, unresolved, None)
+    }
+
+    /// Validate both edges and any historical correction before mutating
+    /// either index. Only fresh review-only contributions can supersede.
+    pub(crate) fn put_replacing(
+        &mut self,
+        pin: Pin,
+        dependencies: BTreeSet<Pin>,
+        mode: InvalidationMode,
+        unresolved: BTreeSet<String>,
+        original: Option<&Pin>,
+    ) -> Result<DependencyChange, Error> {
         let old = self.head(&pin.id);
         if old.is_some_and(|n| n.mode == InvalidationMode::ReviewOnly) {
             return Err(Error::Denied);
@@ -91,21 +104,34 @@ impl DependencyGraph {
         if dependencies.iter().any(|p| !self.current(p)) {
             return Err(Error::Stale);
         }
-        let mut next = self.clone();
-        if let Some(old) = old {
+        if let Some(original) = original {
+            if !self.current(original) {
+                return Err(Error::Stale);
+            }
+            if old.is_some()
+                || mode != InvalidationMode::ReviewOnly
+                || self
+                    .head(&original.id)
+                    .is_none_or(|n| n.mode != InvalidationMode::ReviewOnly)
+                || closure.iter().any(|p| p.id == original.id)
+            {
+                return Err(Error::Invalid);
+            }
+        }
+        if let Some(old) = self.revisions.get(&pin.id).and_then(|v| v.last()) {
             for dep in &old.dependencies {
-                if let Some(children) = next.dependents.get_mut(&dep.id) {
+                if let Some(children) = self.dependents.get_mut(&dep.id) {
                     children.remove(&pin.id);
                 }
             }
         }
         for dep in &dependencies {
-            next.dependents
+            self.dependents
                 .entry(dep.id.clone())
                 .or_default()
                 .insert(pin.id.clone());
         }
-        next.revisions
+        self.revisions
             .entry(pin.id.clone())
             .or_default()
             .push(DependencyNode {
@@ -115,9 +141,16 @@ impl DependencyGraph {
                 unresolved,
                 invalidated_by: BTreeSet::new(),
             });
-        let change = next.invalidate_dependents(&pin);
-        *self = next;
-        Ok(change)
+        if let Some(original) = original {
+            self.revisions
+                .get_mut(&original.id)
+                .and_then(|v| v.last_mut())
+                .expect("validated current original")
+                .invalidated_by
+                .insert(pin.clone());
+            self.invalidate_dependents(original);
+        }
+        Ok(self.invalidate_dependents(&pin))
     }
 
     fn invalidate_dependents(&mut self, source: &Pin) -> DependencyChange {
@@ -154,29 +187,5 @@ impl DependencyGraph {
             }
         }
         change
-    }
-
-    pub(crate) fn supersede(&mut self, original: &Pin, replacement: &Pin) -> Result<(), Error> {
-        if !self.current(original) || !self.current(replacement) {
-            return Err(Error::Stale);
-        }
-        if self
-            .head(&original.id)
-            .is_none_or(|n| n.mode != InvalidationMode::ReviewOnly)
-            || self
-                .closure(&BTreeSet::from([replacement.clone()]))?
-                .iter()
-                .any(|p| p.id == original.id)
-        {
-            return Err(Error::Invalid);
-        }
-        self.revisions
-            .get_mut(&original.id)
-            .and_then(|v| v.last_mut())
-            .ok_or(Error::Denied)?
-            .invalidated_by
-            .insert(replacement.clone());
-        self.invalidate_dependents(original);
-        Ok(())
     }
 }

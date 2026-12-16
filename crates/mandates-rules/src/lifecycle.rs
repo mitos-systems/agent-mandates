@@ -11,6 +11,22 @@ struct RecordedCommand {
     key: String,
     command: Command,
     receipt: Receipt,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    funding: Option<InvestigationFunding>,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Pledge {
+    representative: RepresentativeId,
+    version: Version,
+    budget: u64,
+    remaining: u64,
+}
+
+#[derive(Default)]
+struct JournalMode {
+    funding: Option<InvestigationFunding>,
+    replay: bool,
 }
 
 /// Trusted host diagnostics for [Registry::apply_with_event]. Send only the
@@ -22,7 +38,7 @@ pub enum ApplyError {
     KeyConflict,
     #[error("representative, mandate or actor already registered")]
     IdentityConflict,
-    #[error("command receipt storage is full")]
+    #[error("command receipt storage is full or reserved for cleanup")]
     ReceiptCapacity,
     #[error("retained representative storage is full")]
     RetainedCapacity,
@@ -73,6 +89,8 @@ pub struct Registry {
     principals: BTreeMap<PrincipalRef, PrincipalBudget>,
     representatives: BTreeMap<RepresentativeId, Representative>,
     commands: Vec<RecordedCommand>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pledges: BTreeMap<ObjectId, Pledge>,
 }
 
 impl Registry {
@@ -97,6 +115,7 @@ impl Registry {
                 .collect(),
             representatives: BTreeMap::new(),
             commands: Vec::new(),
+            pledges: BTreeMap::new(),
         }
     }
 
@@ -117,6 +136,13 @@ impl Registry {
             retained_instances: self.representatives.len(),
             command_receipts: self.commands.len(),
         }
+    }
+
+    /// Receipt slots held for terminal transitions and investigation releases.
+    pub fn reserved_receipts(&self) -> usize {
+        self.usage()
+            .active_instances
+            .saturating_add(self.pledges.len())
     }
 
     /// Raise absolute storage bounds without evicting identities or retry history.
@@ -166,7 +192,7 @@ impl Registry {
         key: &str,
         command: Command,
     ) -> Result<Receipt, Error> {
-        Ok(self.apply_inner(caller, authority, now, key, command)?.0)
+        Ok(self.apply_command(caller, authority, now, key, command, JournalMode::default())?)
     }
 
     /// Apply one command and return its receipt plus a journal event on first success.
@@ -180,26 +206,60 @@ impl Registry {
         key: &str,
         command: Command,
     ) -> Result<(Receipt, Option<RegistryEvent>), ApplyError> {
-        let (receipt, applied) = self.apply_inner(caller, authority, now, key, command.clone())?;
-        let event = applied.then(|| RegistryEvent {
-            contract_version: CONTRACT_VERSION,
-            caller: caller.clone(),
-            at: now.clone(),
-            key: key.to_owned(),
-            command,
-            receipt: receipt.clone(),
-        });
-        Ok((receipt, event))
+        self.record_event(caller, authority, now, key, command, None)
     }
 
-    fn apply_inner(
+    pub(crate) fn record_event(
         &mut self,
         caller: &CallerId,
         authority: &AuthoritySnapshot,
         now: &TimePoint,
         key: &str,
         command: Command,
-    ) -> Result<(Receipt, bool), ApplyError> {
+        funding: Option<InvestigationFunding>,
+    ) -> Result<(Receipt, Option<RegistryEvent>), ApplyError> {
+        let before = self.commands.len();
+        let receipt = self.apply_command(
+            caller,
+            authority,
+            now,
+            key,
+            command,
+            JournalMode {
+                funding,
+                replay: false,
+            },
+        )?;
+        let event = self.commands.get(before).map(|record| RegistryEvent {
+            contract_version: self.contract_version,
+            at: now.clone(),
+            caller: record.caller.clone(),
+            key: record.key.clone(),
+            command: record.command.clone(),
+            receipt: record.receipt.clone(),
+            funding: record.funding.clone(),
+        });
+        Ok((receipt, event))
+    }
+
+    /// Start a journal suffix, keeping the newest `retain` retry records.
+    /// The host must retire older keys and persist this snapshot atomically.
+    /// Replay subsequent events from the checkpoint, never across it.
+    pub fn checkpoint_receipts(&mut self, retain: usize) -> usize {
+        let count = self.commands.len().saturating_sub(retain);
+        self.commands.drain(..count);
+        count
+    }
+
+    fn apply_command(
+        &mut self,
+        caller: &CallerId,
+        authority: &AuthoritySnapshot,
+        now: &TimePoint,
+        key: &str,
+        command: Command,
+        mode: JournalMode,
+    ) -> Result<Receipt, ApplyError> {
         self.time(now)?;
         if key.is_empty() || key.len() > self.limits.text_bytes {
             return Err(ApplyError::InvalidKey);
@@ -207,8 +267,8 @@ impl Registry {
         if let Some(old) = self.commands.iter().find(|r| {
             &r.caller == caller && r.key == key && r.command.operation() == command.operation()
         }) {
-            return if old.command == command {
-                Ok((old.receipt.clone(), false))
+            return if old.command == command && old.funding == mode.funding {
+                Ok(old.receipt.clone())
             } else {
                 Err(ApplyError::KeyConflict)
             };
@@ -225,8 +285,23 @@ impl Registry {
             principals: self.principals.clone(),
             representatives: self.representatives.clone(),
             commands: Vec::new(),
+            pledges: self.pledges.clone(),
         };
+        if let Some(funding) = &mode.funding {
+            let Command::Spend { id, amount, .. } = &command else {
+                return Err(ApplyError::Rejected(Error::Invalid));
+            };
+            next.update_pledge(id, *amount, funding)?;
+        }
         let receipt = next.execute(caller, authority, now, &command)?;
+        // Each live representative can require its own terminal transition.
+        // Historical v1 journals predate this admission rule.
+        if !mode.replay
+            && checked_count([self.commands.len(), 1, next.reserved_receipts()])?
+                > self.limits.command_receipts
+        {
+            return Err(ApplyError::ReceiptCapacity);
+        }
         next.clock = now.clone();
         next.commands = std::mem::take(&mut self.commands);
         next.commands.push(RecordedCommand {
@@ -234,9 +309,10 @@ impl Registry {
             key: key.into(),
             command,
             receipt: receipt.clone(),
+            funding: mode.funding,
         });
         *self = next;
-        Ok((receipt, true))
+        Ok(receipt)
     }
 
     /// Rebuild a new journal suffix against independently supplied historical
@@ -251,18 +327,110 @@ impl Registry {
             if event.contract_version != CONTRACT_VERSION {
                 return Err(Error::Invalid);
             }
-            let (actual, applied) = next.apply_inner(
+            let before = next.commands.len();
+            let actual = next.apply_command(
                 &event.caller,
                 authority,
                 &event.at,
                 &event.key,
                 event.command.clone(),
+                JournalMode {
+                    funding: event.funding.clone(),
+                    replay: true,
+                },
             )?;
-            if !applied || actual != event.receipt {
+            if next.commands.len() == before || actual != event.receipt {
                 return Err(Error::Conflict);
             }
         }
         Ok(next)
+    }
+
+    pub(crate) fn restore_pledge(
+        &mut self,
+        id: &RepresentativeId,
+        funding: InvestigationFunding,
+        spent: u64,
+    ) -> Result<(), Error> {
+        let rep = self.representative(id).ok_or(Error::Denied)?;
+        if rep.lifecycle.terminal() {
+            return Ok(());
+        }
+        if self.pledges.contains_key(&funding.task.id) {
+            return Err(Error::Conflict);
+        }
+        if checked_count([self.commands.len(), self.reserved_receipts(), 1])?
+            > self.limits.command_receipts
+        {
+            return Err(Error::Limit);
+        }
+        self.pledges.insert(
+            funding.task.id,
+            Pledge {
+                representative: id.clone(),
+                version: funding.task.version,
+                budget: funding.budget,
+                remaining: funding.budget.checked_sub(spent).ok_or(Error::Invalid)?,
+            },
+        );
+        Ok(())
+    }
+
+    // Pledges constrain new investigations across books. As in v1, ordinary
+    // work may consume budget independently. Every actual debit still goes
+    // through Spend, including all authority and balance checks.
+    fn update_pledge(
+        &mut self,
+        id: &RepresentativeId,
+        cost: u64,
+        change: &InvestigationFunding,
+    ) -> Result<(), Error> {
+        let task = &change.task;
+        if task.version == Version(1) {
+            if self.pledges.contains_key(&task.id) {
+                return Err(Error::Conflict);
+            }
+            if change.release || change.budget == 0 {
+                return Err(Error::Invalid);
+            }
+            let total = self
+                .pledges
+                .values()
+                .filter(|p| &p.representative == id)
+                .try_fold(change.budget, |sum, p| {
+                    sum.checked_add(p.remaining).ok_or(Error::Limit)
+                })?;
+            if total
+                > self
+                    .representative(id)
+                    .ok_or(Error::Denied)?
+                    .available_budget
+            {
+                return Err(Error::Limit);
+            }
+            self.pledges.insert(
+                task.id.clone(),
+                Pledge {
+                    representative: id.clone(),
+                    version: Version(0),
+                    budget: change.budget,
+                    remaining: change.budget,
+                },
+            );
+        }
+        let pledge = self.pledges.get_mut(&task.id).ok_or(Error::Stale)?;
+        if &pledge.representative != id
+            || pledge.version >= task.version
+            || pledge.budget != change.budget
+        {
+            return Err(Error::Stale);
+        }
+        pledge.version = task.version;
+        pledge.remaining = pledge.remaining.checked_sub(cost).ok_or(Error::Limit)?;
+        if change.release {
+            self.pledges.remove(&task.id);
+        }
+        Ok(())
     }
 
     fn controlled(
@@ -731,6 +899,7 @@ impl Registry {
             child.version = child.version.next()?;
             child.prepared = None;
         }
+        self.pledges.retain(|_, p| !ids.contains(&p.representative));
         if let Some(binding) = &r.mandate.parent {
             let parent_id = self.by_mandate(&binding.id)?.id.clone();
             let parent = self

@@ -44,6 +44,17 @@ impl Fixture {
         max_queries: u64,
         queued: usize,
     ) -> Self {
+        Self::configured(profile, max_messages, max_queries, queued, "case", 8192)
+    }
+
+    fn configured(
+        profile: ExchangeProfile,
+        max_messages: u64,
+        max_queries: u64,
+        queued: usize,
+        case_id: &str,
+        session_context_bytes: usize,
+    ) -> Self {
         let principals: BTreeSet<PrincipalRef> =
             ["a", "b", "c", "d"].into_iter().map(Into::into).collect();
         let auth = AuthoritySnapshot {
@@ -203,7 +214,7 @@ impl Fixture {
         };
         let open = OpenExchange {
             id: "session".into(),
-            case: pin("case", 1),
+            case: pin(case_id, 1),
             owner: "a".into(),
             creator: "a".into(),
             participants: participants.clone(),
@@ -217,7 +228,7 @@ impl Fixture {
                 spend: 50,
                 query_count: max_queries,
                 queued,
-                context_bytes: 8192,
+                context_bytes: session_context_bytes,
                 retries: 2,
                 backoff: 1,
                 no_progress: 5,
@@ -1246,4 +1257,62 @@ fn strategy_offers_targeted_proposals_in_deliberation() {
     )
     .unwrap();
     assert!(input.legal_operations.contains(&ExchangeOperation::Propose));
+}
+
+#[test]
+fn strategy_input_limits_the_combined_projection() {
+    let mut f = Fixture::configured(ExchangeProfile::Deliberation, 64, 5, 64, "case", 512);
+    for name in ["first", "second"] {
+        f.source(name, 1, "x".repeat(400));
+        f.apply(
+            "a",
+            name,
+            publish(
+                Version(1),
+                None,
+                ExchangeOperation::Contribute,
+                &["b"],
+                name,
+                vec![],
+            ),
+        )
+        .unwrap();
+    }
+    f.source("details", 1, "y".repeat(900));
+    let context = f
+        .with(|_, i, g| {
+            i.prepare_context(
+                g,
+                &actor("b"),
+                &"b".into(),
+                &"exchange".into(),
+                vec![pin("details", 1)],
+            )
+        })
+        .unwrap();
+    let input = f.with(|b, i, g| b.strategy_input(i, g, &actor("b"), &"session".into(), &context));
+    assert_eq!(input, Err(Error::Limit));
+}
+
+#[test]
+fn strategy_input_accepts_exact_wire_size_and_rejects_one_less() {
+    let input = |limit| {
+        let mut f = Fixture::configured(ExchangeProfile::Bilateral, 64, 5, 64, "case", limit);
+        f.propose("a", "offer", 90, false);
+        f.source("evidence", 1, "quoted \"value\"".into());
+        f.with(|b, i, g| {
+            let context = i.prepare_context(
+                g,
+                &actor("b"),
+                &"b".into(),
+                &"exchange".into(),
+                vec![pin("evidence", 1)],
+            )?;
+            b.strategy_input(i, g, &actor("b"), &"session".into(), &context)
+        })
+    };
+    let expected = input(8192).unwrap();
+    let bytes = serde_json::to_vec(&expected).unwrap().len();
+    assert_eq!(input(bytes), Ok(expected));
+    assert_eq!(input(bytes - 1), Err(Error::Limit));
 }

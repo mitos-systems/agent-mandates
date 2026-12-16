@@ -176,7 +176,7 @@ impl CaseWorkspace {
         Ok(())
     }
 
-    pub(super) fn authorize_case(
+    pub(crate) fn authorize_case(
         &self,
         access: &CaseAccess<'_, '_>,
     ) -> Result<&CaseDefinition, Error> {

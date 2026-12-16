@@ -157,7 +157,7 @@
       "spend": "Work budget enforced by the host.",
       "query_count": "Maximum queries in the session.",
       "queued": "Maximum pending session deliveries per recipient.",
-      "context_bytes": "Maximum context size in bytes.",
+      "context_bytes": "Maximum bytes per notice text and per complete strategy input serialized as compact JSON.",
       "retries": "Retry allowance enforced by the host.",
       "backoff": "Delay between retries in host units.",
       "no_progress": "Host limit on iterations without progress."
@@ -417,14 +417,24 @@
       "alternatives": "Vec<Alternative>"
     }
   },
+  "InvestigationFunding": {
+    "doc": "Host journal metadata for a task pledge. Version 1 opens the pledge. Later funded revisions debit or release it.",
+    "fields": {
+      "task": "Pin",
+      "budget": "u64",
+      "release": "bool"
+    }
+  },
   "RegistryEvent": {
+    "omit_none": ["funding"],
     "field_docs": {
       "contract_version": "Wire version in force at execution.",
       "caller": "Authenticated identity supplied by the host.",
       "at": "Clock reading on first successful application.",
       "key": "Stable request key scoped to caller and operation.",
       "command": "Exact accepted payload.",
-      "receipt": "Original receipt checked during replay."
+      "receipt": "Original receipt checked during replay.",
+      "funding": "Optional investigation pledge update, omitted on ordinary commands."
     },
     "doc": "A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.",
     "fields": {
@@ -433,7 +443,8 @@
       "at": "TimePoint",
       "key": "String",
       "command": "Command",
-      "receipt": "Receipt"
+      "receipt": "Receipt",
+      "funding": "Option<InvestigationFunding>"
     }
   }
 }

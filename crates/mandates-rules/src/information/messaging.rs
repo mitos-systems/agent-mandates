@@ -75,6 +75,15 @@ pub(super) struct Messaging {
     queries: Vec<QueryUse>,
 }
 
+impl Messaging {
+    pub(super) fn review_count(&self) -> usize {
+        self.reviews.len()
+    }
+    pub(super) fn active_reviews(&self) -> usize {
+        self.reviews.values().filter(|r| !r.revoked).count()
+    }
+}
+
 impl InformationSpace {
     fn recipients(
         &self,
@@ -168,9 +177,9 @@ impl InformationSpace {
             audience,
             &draft.purpose,
         )?;
+        self.reserve_cleanup(1)?;
         let pin = draft.pin.clone();
-        let mut next = self.clone();
-        next.messaging.reviews.insert(
+        self.messaging.reviews.insert(
             pin.id.clone(),
             TextReview {
                 draft,
@@ -179,8 +188,7 @@ impl InformationSpace {
                 revoked: false,
             },
         );
-        let receipt = next.record(&human.caller, "review", key, digest, pin, gate.now);
-        *self = next;
+        let receipt = self.record(&human.caller, "review", key, digest, pin, gate.now);
         Ok(receipt)
     }
 
@@ -204,14 +212,15 @@ impl InformationSpace {
         if review.draft.pin != pin {
             return Err(Error::Stale);
         }
-        let mut next = self.clone();
-        next.messaging
+        if review.revoked {
+            self.reserve_cleanup(0)?;
+        }
+        self.messaging
             .reviews
             .get_mut(&pin.id)
             .ok_or(Error::Denied)?
             .revoked = true;
-        let receipt = next.record(&human.caller, "revoke_review", key, digest, pin, gate.now);
-        *self = next;
+        let receipt = self.record(&human.caller, "revoke_review", key, digest, pin, gate.now);
         Ok(receipt)
     }
 
@@ -276,10 +285,8 @@ impl InformationSpace {
             }
         }
         let pin = catalog.pin.clone();
-        let mut next = self.clone();
-        next.messaging.catalogs.insert(pin.id.clone(), catalog);
-        let receipt = next.record(caller, "catalog", key, digest, pin, gate.now);
-        *self = next;
+        self.messaging.catalogs.insert(pin.id.clone(), catalog);
+        let receipt = self.record(caller, "catalog", key, digest, pin, gate.now);
         Ok(receipt)
     }
 
@@ -496,20 +503,35 @@ impl InformationSpace {
         if matches!(command.content, OutboundContent::Protocol(_)) {
             return Err(Error::Denied);
         }
-        self.send_checked(gate, caller, key, command)
+        self.send_checked(gate, caller, key, command, |_| Ok(()))
     }
 
+    /// Perform every fallible protocol check before publishing to mailboxes.
     pub(crate) fn send_notice(
         &mut self,
         gate: &InformationGate<'_>,
         caller: &CallerId,
-        key: &str,
         command: SendMessage,
-    ) -> Result<InformationReceipt, Error> {
+        max_bytes: usize,
+        offer: Option<&OfferTerms>,
+    ) -> Result<(), Error> {
         if !matches!(command.content, OutboundContent::Protocol(_)) {
             return Err(Error::Invalid);
         }
-        self.send_checked(gate, caller, key, command)
+        let key = command.id.0.clone();
+        self.send_checked(gate, caller, &key, command, |text| {
+            if text.len() > max_bytes {
+                return Err(Error::Limit);
+            }
+            if let Some(expected) = offer {
+                let permitted: OfferTerms = decode(text.as_bytes(), max_bytes)?;
+                if &permitted != expected {
+                    return Err(Error::Denied);
+                }
+            }
+            Ok(())
+        })?;
+        Ok(())
     }
 
     fn send_checked(
@@ -518,11 +540,15 @@ impl InformationSpace {
         caller: &CallerId,
         key: &str,
         command: SendMessage,
+        validate: impl FnOnce(&str) -> Result<(), Error>,
     ) -> Result<InformationReceipt, Error> {
         self.time(gate)?;
         let sender = self.actor(gate, caller, &command.sender)?;
         let (digest, old) = self.retry(caller, "send", key, &command)?;
         if let Some(old) = old {
+            if matches!(command.content, OutboundContent::Protocol(_)) {
+                validate(&self.sent_content(gate, &command.sender, &command.id)?)?;
+            }
             return Ok(old);
         }
         self.text(&command.id.0)?;
@@ -536,7 +562,8 @@ impl InformationSpace {
         if self.messaging.messages.len() >= self.limits.messages {
             return Err(Error::Limit);
         }
-        let (_, _, authority, policies) = self.outbound(gate, caller, &command)?;
+        let (text, _, authority, policies) = self.outbound(gate, caller, &command)?;
+        validate(&text)?;
         for recipient in &command.recipients {
             let mailbox = self.messaging.mailboxes.get(recipient);
             let pending = mailbox.map_or(0, |m| {
@@ -548,7 +575,6 @@ impl InformationSpace {
                 return Err(Error::Limit);
             }
         }
-        let mut next = self.clone();
         let content = match &command.content {
             OutboundContent::Protocol(notice) => {
                 notice.payload.as_deref().unwrap_or(&command.content)
@@ -556,10 +582,11 @@ impl InformationSpace {
             content => content,
         };
         if let OutboundContent::Question { catalog, name } = content {
-            next.charge_query(&sender.principal, catalog, name)?;
+            self.charge_query(&sender.principal, catalog, name)?;
         }
+        // Query charging is the last fallible step.
         for recipient in &command.recipients {
-            next.messaging
+            self.messaging
                 .mailboxes
                 .entry(recipient.clone())
                 .or_insert_with(|| Mailbox {
@@ -568,13 +595,13 @@ impl InformationSpace {
                 })
                 .messages
                 .push(message_key.clone());
-            next.wakes.insert(recipient.clone());
+            self.wakes.insert(recipient.clone());
         }
         let pin = Pin {
             id: command.id.clone(),
             version: Version(1),
         };
-        next.messaging.messages.insert(
+        self.messaging.messages.insert(
             message_key,
             Message {
                 command,
@@ -584,8 +611,7 @@ impl InformationSpace {
                 at: gate.now.clone(),
             },
         );
-        let receipt = next.record(caller, "send", key, digest, pin, gate.now);
-        *self = next;
+        let receipt = self.record(caller, "send", key, digest, pin, gate.now);
         Ok(receipt)
     }
 

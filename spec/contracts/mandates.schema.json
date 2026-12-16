@@ -4616,6 +4616,28 @@
         }
       }
     },
+    "InvestigationFunding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "budget",
+        "release"
+      ],
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/Pin"
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "release": {
+          "type": "boolean"
+        }
+      }
+    },
     "RegistryEvent": {
       "type": "object",
       "additionalProperties": false,
@@ -4647,6 +4669,16 @@
         },
         "receipt": {
           "$ref": "#/$defs/Receipt"
+        },
+        "funding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvestigationFunding"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },

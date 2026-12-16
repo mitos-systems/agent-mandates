@@ -288,11 +288,21 @@ impl ExchangeBook {
                 .is_ok()
             }
         });
-        Ok(ExchangeStrategyInput {
+        let input = ExchangeStrategyInput {
             exchange: view,
             context: projection,
             legal_operations: candidates,
-        })
+        };
+        // Budget the entire model-facing value, including escaped text, offer
+        // terms, metadata and operation names. Never truncate an exact offer.
+        if serde_json::to_vec(&input)
+            .map_err(|_| Error::Invalid)?
+            .len()
+            > s.record.limits.context_bytes
+        {
+            return Err(Error::Limit);
+        }
+        Ok(input)
     }
 
     /// Rechecks historical agreement before the host may consider a commitment.

@@ -143,7 +143,41 @@ impl InformationSpace {
         if self.retries.len() >= self.limits.receipts {
             return Err(Error::Limit);
         }
+        // Cleanup may consume its own reserved slot. Other writes must leave
+        // one slot per readable source and unrevoked review.
+        if !matches!(operation, "erase" | "revoke_review") {
+            self.reserve_cleanup(0)?;
+        }
         Ok((digest, None))
+    }
+
+    /// Retire all but the newest retry records at a durable host checkpoint.
+    pub fn checkpoint_receipts(&mut self, retain: usize) -> usize {
+        let count = self.retries.len().saturating_sub(retain);
+        self.retries.drain(..count);
+        count
+    }
+
+    fn reserve_cleanup(&self, additional: usize) -> Result<(), Error> {
+        let used = checked_count([self.retries.len(), 1, additional])?;
+        let room = self.limits.receipts.checked_sub(used).ok_or(Error::Limit)?;
+        if self
+            .sources
+            .len()
+            .saturating_add(self.messaging.review_count())
+            <= room
+        {
+            return Ok(());
+        }
+        let live = self
+            .sources
+            .values()
+            .filter(|v| v.last().is_some_and(|s| s.text.is_some()))
+            .count();
+        if checked_count([live, self.messaging.active_reviews()])? > room {
+            return Err(Error::Limit);
+        }
+        Ok(())
     }
 
     fn record(
@@ -299,16 +333,18 @@ impl InformationSpace {
         {
             return Err(Error::Limit);
         }
-        let mut next = self.clone();
-        for (id, history) in &self.sources {
-            if history.last().is_some_and(|s| s.policy == policy.pin.id) {
-                next.wake(id);
-            }
+        let affected: Vec<_> = self
+            .sources
+            .iter()
+            .filter(|(_, history)| history.last().is_some_and(|s| s.policy == policy.pin.id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in affected {
+            self.wake(&id);
         }
         let pin = policy.pin.clone();
-        next.policies.insert(pin.id.clone(), policy);
-        let receipt = next.record(caller, "policy", key, digest, pin, gate.now);
-        *self = next;
+        self.policies.insert(pin.id.clone(), policy);
+        let receipt = self.record(caller, "policy", key, digest, pin, gate.now);
         Ok(receipt)
     }
 
@@ -355,10 +391,8 @@ impl InformationSpace {
             kind: SourceKind::Evidence(source.kind),
             at: gate.now.clone(),
         };
-        let mut next = self.clone();
-        next.install_source(revision.clone())?;
-        let receipt = next.record(caller, "source", key, digest, revision.pin, gate.now);
-        *self = next;
+        self.install_source(revision.clone())?;
+        let receipt = self.record(caller, "source", key, digest, revision.pin, gate.now);
         Ok(receipt)
     }
 
@@ -392,7 +426,11 @@ impl InformationSpace {
         if closure.contains_key(&source.pin.id) {
             return Err(Error::Invalid);
         }
-        if let Some(old) = self.sources.get(&source.pin.id).and_then(|v| v.last()) {
+        let old = self.sources.get(&source.pin.id).and_then(|v| v.last());
+        if old.is_none_or(|s| s.text.is_none()) {
+            self.reserve_cleanup(1)?;
+        }
+        if let Some(old) = old {
             for p in &old.dependencies {
                 if let Some(children) = self.dependents.get_mut(&p.id) {
                     children.remove(&source.pin.id);
@@ -483,11 +521,9 @@ impl InformationSpace {
             },
             at: gate.now.clone(),
         };
-        let mut next = self.clone();
-        next.install_source(revision.clone())?;
-        next.wakes.insert(input.representative);
-        let receipt = next.record(&human.caller, "human", key, digest, revision.pin, gate.now);
-        *self = next;
+        self.install_source(revision.clone())?;
+        self.wakes.insert(input.representative);
+        let receipt = self.record(&human.caller, "human", key, digest, revision.pin, gate.now);
         Ok(receipt)
     }
 
@@ -717,19 +753,17 @@ impl InformationSpace {
         if source.pin != pin {
             return Err(Error::Stale);
         }
+        if source.text.is_none() {
+            self.reserve_cleanup(0)?;
+        }
         let next_version = pin.version.next()?;
-        let mut next = self.clone();
-        for revision in next.sources.get_mut(&pin.id).ok_or(Error::Denied)? {
+        let revisions = self.sources.get_mut(&pin.id).ok_or(Error::Denied)?;
+        revisions.last_mut().ok_or(Error::Denied)?.pin.version = next_version;
+        for revision in revisions {
             revision.text = None;
         }
-        next.sources
-            .get_mut(&pin.id)
-            .and_then(|v| v.last_mut())
-            .ok_or(Error::Denied)?
-            .pin
-            .version = next_version;
-        next.wake(&pin.id);
-        let receipt = next.record(
+        self.wake(&pin.id);
+        let receipt = self.record(
             caller,
             "erase",
             key,
@@ -740,7 +774,6 @@ impl InformationSpace {
             },
             gate.now,
         );
-        *self = next;
         Ok(receipt)
     }
 }

@@ -1241,7 +1241,7 @@ pub struct SessionLimits {
     pub query_count: u64,
     #[doc = "Maximum pending session deliveries per recipient."]
     pub queued: usize,
-    #[doc = "Maximum context size in bytes."]
+    #[doc = "Maximum bytes per notice text and per complete strategy input serialized as compact JSON."]
     pub context_bytes: usize,
     #[doc = "Retry allowance enforced by the host."]
     pub retries: u32,
@@ -1497,6 +1497,14 @@ pub struct WhatIf {
     pub assumptions: Vec<Evidence>,
     pub alternatives: Vec<Alternative>,
 }
+/// Host journal metadata for a task pledge. Version 1 opens the pledge. Later funded revisions debit or release it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InvestigationFunding {
+    pub task: Pin,
+    pub budget: u64,
+    pub release: bool,
+}
 /// A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1513,6 +1521,9 @@ pub struct RegistryEvent {
     pub command: Command,
     #[doc = "Original receipt checked during replay."]
     pub receipt: Receipt,
+    #[doc = "Optional investigation pledge update, omitted on ordinary commands."]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub funding: Option<InvestigationFunding>,
 }
 /// One structured access/effect request. Text cannot add a resource or audience.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

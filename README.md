@@ -55,8 +55,8 @@ The full API remains available at the crate root. The [typed helpers](crates/man
 
 - Use `decode_detailed::<Command>(bytes, max_bytes)` during integration. A string in the spend amount field reports `$.Spend.amount`. Missing fields and duplicate keys identify the enclosing object. Details can contain private input, so return only `failure.error` to clients.
 - Use `Registry::apply_with_event` for trusted host diagnostics. `ApplyError::KeyConflict` means the caller reused a key for a different payload within an operation. `IdentityConflict` means a representative, actor or mandate is already registered. Map these to v1 codes with `Error::from`.
-- Persist the updated registry and each returned `Some(event)` together. A retry returns `None` for the event. Keep the historical authority separately. Include registry spends from `InvestigationBook::apply_with_event` when journaling investigations.
-- Compare `registry.usage()` with `registry.limits()`. Terminal transitions need receipt space too. A host can call `grow_retention` to raise storage limits without losing retry history. Save a new snapshot as the [replay baseline](spec/invariants.md#atomicity-and-replay) after changing limits.
+- Persist the updated registry and each returned `Some(event)` together. A retry returns `None` for the event. Keep the historical authority separately. Persist pledge and spend events from `InvestigationBook::apply_with_event`. See [upgrading investigation books](spec/invariants.md#investigation-accounting-and-upgrade) before loading older snapshots.
+- Compare `registry.usage()` with `registry.limits()`. Include `registry.reserved_receipts()` when sizing space for cleanup. A host can call `grow_retention` to raise storage limits without losing retry history. Save a new snapshot as the [replay baseline](spec/invariants.md#atomicity-and-replay) after changing limits.
 
 ## Contract and checks
 

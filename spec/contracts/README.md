@@ -23,6 +23,8 @@ Each object has `fields`, `values` or `variants`. A field names a scalar, anothe
 | `Option<T>` | Value, null or omitted field |
 | `Box<T>` | Same wire value as T |
 
+An optional field listed in `omit_none` is omitted when absent. This keeps ordinary v1 journal events byte-compatible when adding optional investigation funding metadata.
+
 An externally tagged command has one member named for the variant. Unit variants are strings. A variant with fields has a closed object payload. Only fields listed under `defaults` or typed as optional may be omitted. IDs are references. Version numbers and economic quantities are integers. Use an exact JSON reader for the entire u64 range. Counts typed as `usize` must additionally fit the host.
 
 Use the named definition in `$defs` for a particular operation. The schema root accepts the union of request shapes. A host selects the appropriate type from its endpoint. Use `decode::<T>(bytes, max_bytes)` or `RequestKind::validate` on the original bytes for duplicate member detection, integer syntax and the byte limit. Direct Serde deserialization of backups is reserved for trusted storage. Hosts enforce the input limit before buffering. Decoding a host-only request conveys no authority.

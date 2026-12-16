@@ -34,9 +34,9 @@ impl ExchangeBook {
         if let Some(old) = old {
             return Ok(old);
         }
-        let mut next = self.clone();
-        let mut next_information = information.clone();
-        let s = next.sessions.get_mut(session_id).ok_or(Error::Denied)?;
+        let mut staged = session.clone();
+        let s = &mut staged;
+        let mut notice = None;
         let mut object = None;
         match command {
             HostExchangeCommand::Membership {
@@ -87,20 +87,8 @@ impl ExchangeBook {
                     None,
                     recipients,
                 );
-                Self::check_queue(&next_information, s, &envelope.recipients)?;
-                next_information.send_notice(
-                    gate,
-                    &creator.actor,
-                    &envelope.id.0.clone(),
-                    envelope.clone(),
-                )?;
-                if next_information
-                    .sent_content(gate, &creator.id, &envelope.id)?
-                    .len()
-                    > s.record.limits.context_bytes
-                {
-                    return Err(Error::Limit);
-                }
+                Self::check_queue(information, s, &envelope.recipients)?;
+                notice = Some((&creator.actor, envelope));
             }
             HostExchangeCommand::Hold {
                 expected,
@@ -168,7 +156,7 @@ impl ExchangeBook {
                     return Err(Error::Stale);
                 }
                 if let Some(pin) = &pending.proposal {
-                    Self::validate_offer(&next_information, gate, s, Self::current_offer(s, pin)?)?;
+                    Self::validate_offer(information, gate, s, Self::current_offer(s, pin)?)?;
                 }
                 if resume {
                     Self::authorize(gate, &r.actor, &r.id, s, pending.needed.clone())?;
@@ -203,9 +191,10 @@ impl ExchangeBook {
             object,
             agreement: s.agreements.last().map(|a| a.pin.clone()),
         };
-        next.record(caller, "administer", key, digest, receipt.clone(), gate.now);
-        *self = next;
-        *information = next_information;
-        Ok(receipt)
+        if let Some((actor, envelope)) = notice {
+            information.send_notice(gate, actor, envelope, s.record.limits.context_bytes, None)?;
+        }
+        self.sessions.insert(session_id.clone(), staged);
+        Ok(self.record(caller, "administer", key, digest, receipt, gate.now))
     }
 }

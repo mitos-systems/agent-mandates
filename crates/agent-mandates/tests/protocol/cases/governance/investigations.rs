@@ -60,8 +60,19 @@ impl Fixture {
         command: InvestigationCommand,
         cost: u64,
     ) -> Result<Pin, Error> {
+        Ok(self.work_event(work, cases, who, key, command, cost)?.0)
+    }
+    fn work_event(
+        &mut self,
+        work: &mut InvestigationBook,
+        cases: &CaseWorkspace,
+        who: &str,
+        key: &str,
+        command: InvestigationCommand,
+        cost: u64,
+    ) -> Result<(Pin, Option<RegistryEvent>), Error> {
         let caller = actor(who);
-        work.apply(
+        work.apply_with_event(
             &mut self.registry,
             &InvestigationHost {
                 caller: &caller,
@@ -891,6 +902,351 @@ fn timer_must_fire_before_the_exclusive_task_deadline() {
         0,
     );
     assert_eq!(result, Err(Error::Invalid));
+}
+
+#[test]
+fn delayed_timer_cannot_take_a_live_tasks_slot() {
+    let (mut f, mut cases, _) = setup_work();
+    let mut work = InvestigationBook::new(
+        time(0),
+        InvestigationLimits {
+            tasks: 8,
+            receipts: 64,
+            events: 1,
+            subscriptions: 4,
+        },
+    );
+    let mut waits = Vec::new();
+    for (name, deadline, at) in [("old", 10, 8), ("live", 40, 20)] {
+        let mut doc = plan(name, actor("b"), InvestigationMethod::TechnicalTest, 5);
+        if let CaseArtifact::Investigation(t) = &mut doc.artifact {
+            t.deadline = time(deadline);
+        }
+        f.publish_governed(&mut cases, "a", name, &doc).unwrap();
+        let open = f
+            .work(
+                &mut work,
+                &cases,
+                "b",
+                name,
+                InvestigationCommand::Open { plan: pin(name, 1) },
+                0,
+            )
+            .unwrap();
+        let start = f
+            .work(
+                &mut work,
+                &cases,
+                "b",
+                &format!("start-{name}"),
+                advance(open, InvestigationAction::Start),
+                0,
+            )
+            .unwrap();
+        let wait = f
+            .work(
+                &mut work,
+                &cases,
+                "b",
+                &format!("wait-{name}"),
+                advance(
+                    start,
+                    InvestigationAction::Wait {
+                        subscriptions: vec![],
+                        wake_at: Some(time(at)),
+                    },
+                ),
+                0,
+            )
+            .unwrap();
+        waits.push(wait);
+    }
+    let snapshot = serde_json::to_vec(&work).unwrap();
+    // A late poll must also free an earlier undelivered wake in the same batch.
+    let mut previously_due: InvestigationBook = serde_json::from_slice(&snapshot).unwrap();
+    f.now = time(8);
+    f.case_access("a", |a| previously_due.notify_due(&a, &cases))
+        .unwrap();
+    assert_eq!(
+        f.progress(&previously_due, &cases, &waits[0]).wakes.len(),
+        1
+    );
+    f.now = time(20);
+    f.case_access("a", |a| previously_due.notify_due(&a, &cases))
+        .unwrap();
+    assert!(
+        f.progress(&previously_due, &cases, &waits[0])
+            .wakes
+            .is_empty()
+    );
+    assert_eq!(
+        f.progress(&previously_due, &cases, &waits[1]).wakes.len(),
+        1
+    );
+    let mut work: InvestigationBook = serde_json::from_slice(&snapshot).unwrap();
+    f.now = time(10);
+    f.case_access("a", |a| work.notify_due(&a, &cases)).unwrap();
+    let late = f.progress(&work, &cases, &waits[0]);
+    assert_eq!(late.task.state, InvestigationState::Stale);
+    assert!(late.wakes.is_empty());
+    f.now = time(20);
+    f.case_access("a", |a| work.notify_due(&a, &cases)).unwrap();
+    assert_eq!(f.progress(&work, &cases, &waits[1]).wakes[0].at, time(20));
+}
+
+#[test]
+fn independent_books_share_pledges_and_have_distinct_spend_keys() {
+    let (mut f, mut cases, mut first) = setup_work();
+    f.publish_governed(
+        &mut cases,
+        "a",
+        "one",
+        &plan("one", actor("b"), InvestigationMethod::TechnicalTest, 5),
+    )
+    .unwrap();
+    f.work(
+        &mut first,
+        &cases,
+        "b",
+        "one",
+        InvestigationCommand::Open {
+            plan: pin("one", 1),
+        },
+        1,
+    )
+    .unwrap();
+
+    // A second case with independent exchange, information and investigation stores
+    // uses the same principal ledger and representatives.
+    let mut other =
+        Fixture::configured(ExchangeProfile::Deliberation, 64, 5, 64, "other-case", 8192);
+    other.registry = f.registry;
+    let mut header = definition();
+    header.header.pin = pin("other-case", 1);
+    let mut other_cases = CaseWorkspace::new(header.header.pin.clone(), 64);
+    other.configure_case(&mut other_cases, "a", header).unwrap();
+    other
+        .publish_governed(&mut other_cases, "a", "option", &option("option", vec![]))
+        .unwrap();
+    other
+        .publish_governed(
+            &mut other_cases,
+            "a",
+            "question",
+            &shared_evidence("question", 1),
+        )
+        .unwrap();
+    other
+        .publish_governed(
+            &mut other_cases,
+            "a",
+            "two",
+            &plan("two", actor("b"), InvestigationMethod::TechnicalTest, 5),
+        )
+        .unwrap();
+    let mut second = book();
+    let open = InvestigationCommand::Open {
+        plan: pin("two", 1),
+    };
+    let second_id = other
+        .work(&mut second, &other_cases, "b", "two", open, 1)
+        .unwrap();
+    assert_eq!(
+        other
+            .registry
+            .representative(&"b".into())
+            .unwrap()
+            .available_budget,
+        48
+    );
+    other
+        .publish_governed(
+            &mut other_cases,
+            "a",
+            "third",
+            &plan("third", actor("b"), InvestigationMethod::TechnicalTest, 42),
+        )
+        .unwrap();
+    let third = InvestigationCommand::Open {
+        plan: pin("third", 1),
+    };
+    let before = (second.clone(), other.registry.clone());
+    assert_eq!(
+        other.work(&mut second, &other_cases, "b", "third", third.clone(), 0),
+        Err(Error::Limit)
+    );
+    assert_eq!((second.clone(), other.registry.clone()), before);
+    other
+        .work(
+            &mut second,
+            &other_cases,
+            "b",
+            "cancel",
+            advance(second_id, InvestigationAction::Cancel),
+            0,
+        )
+        .unwrap();
+    other
+        .work(&mut second, &other_cases, "b", "third", third, 0)
+        .unwrap();
+}
+
+#[test]
+fn investigation_events_replay_across_restart_and_cancellation_at_capacity() {
+    let (mut f, mut cases, _) = setup_work();
+    let mut work = InvestigationBook::new(
+        time(0),
+        InvestigationLimits {
+            tasks: 3,
+            receipts: 3,
+            events: 4,
+            subscriptions: 2,
+        },
+    );
+    f.publish_governed(
+        &mut cases,
+        "a",
+        "plan",
+        &plan("plan", actor("b"), InvestigationMethod::TechnicalTest, 8),
+    )
+    .unwrap();
+    let base = f.registry.clone();
+    let open = f
+        .work_event(
+            &mut work,
+            &cases,
+            "b",
+            "open",
+            InvestigationCommand::Open {
+                plan: pin("plan", 1),
+            },
+            0,
+        )
+        .unwrap();
+    f.now = time(2);
+    let start = advance(open.0, InvestigationAction::Start);
+    let started = f
+        .work_event(&mut work, &cases, "b", "start", start.clone(), 3)
+        .unwrap();
+    f.registry = serde_json::from_slice(&serde_json::to_vec(&f.registry).unwrap()).unwrap();
+    let mut work: InvestigationBook =
+        serde_json::from_slice(&serde_json::to_vec(&work).unwrap()).unwrap();
+    let retry = f
+        .work_event(&mut work, &cases, "b", "start", start, 3)
+        .unwrap();
+    assert!(retry.1.is_none());
+    assert_eq!(retry.0, started.0);
+    let wait = advance(
+        started.0.clone(),
+        InvestigationAction::Wait {
+            subscriptions: vec![],
+            wake_at: Some(time(4)),
+        },
+    );
+    assert_eq!(
+        f.work(&mut work, &cases, "b", "wait", wait, 0),
+        Err(Error::Limit)
+    );
+    f.now = time(3);
+    let closed = f
+        .work_event(
+            &mut work,
+            &cases,
+            "b",
+            "cancel",
+            advance(started.0, InvestigationAction::Cancel),
+            0,
+        )
+        .unwrap();
+    let events = [open.1.unwrap(), started.1.unwrap(), closed.1.unwrap()];
+    assert_eq!(events[1].at, time(2));
+    assert!(matches!(
+        events[1].command,
+        Command::Spend { amount: 3, .. }
+    ));
+    assert!(events[2].funding.as_ref().unwrap().release);
+    let encoded = serde_json::to_vec(&events).unwrap();
+    let restored: Vec<RegistryEvent> = decode(&encoded, encoded.len()).unwrap();
+    assert_eq!(
+        base.replay(restored.iter().map(|e| (e, &f.auth))).unwrap(),
+        f.registry
+    );
+    assert_eq!(work.checkpoint_receipts(1), 2);
+}
+
+#[test]
+fn legacy_investigation_checkpoint_retains_public_pin_and_prior_spend() {
+    let (mut f, mut cases, mut work) = setup_work();
+    f.publish_governed(
+        &mut cases,
+        "a",
+        "plan",
+        &plan("plan", actor("b"), InvestigationMethod::TechnicalTest, 8),
+    )
+    .unwrap();
+    let opened = f
+        .work(
+            &mut work,
+            &cases,
+            "b",
+            "open",
+            InvestigationCommand::Open {
+                plan: pin("plan", 1),
+            },
+            0,
+        )
+        .unwrap();
+    let active = f
+        .work(
+            &mut work,
+            &cases,
+            "b",
+            "start",
+            advance(opened, InvestigationAction::Start),
+            3,
+        )
+        .unwrap();
+    // Legacy snapshots carried book-local task IDs and only ordinary spend records.
+    let old = "investigation.work.1";
+    let saved = serde_json::to_string(&work)
+        .unwrap()
+        .replace(&active.id.0, old);
+    let mut restored: InvestigationBook = serde_json::from_str(&saved).unwrap();
+    let mut registry = serde_json::to_value(&f.registry).unwrap();
+    registry.as_object_mut().unwrap().remove("pledges");
+    for command in registry["commands"].as_array_mut().unwrap() {
+        command.as_object_mut().unwrap().remove("funding");
+    }
+    f.registry = serde_json::from_value(registry).unwrap();
+    restored.migrate_pledges(&mut f.registry).unwrap();
+    let checkpoint = f.registry.clone();
+    assert_eq!(
+        restored.migrate_pledges(&mut f.registry),
+        Err(Error::Conflict)
+    );
+    assert_eq!(checkpoint, f.registry);
+    let (done, event) = f
+        .work_event(
+            &mut restored,
+            &cases,
+            "b",
+            "stop",
+            advance(pin(old, 2), InvestigationAction::Cancel),
+            0,
+        )
+        .unwrap();
+    assert_eq!(done, pin(old, 3));
+    assert_eq!(
+        f.registry
+            .representative(&"b".into())
+            .unwrap()
+            .available_budget,
+        47
+    );
+    assert_eq!(
+        checkpoint.replay([(&event.unwrap(), &f.auth)]).unwrap(),
+        f.registry
+    );
 }
 
 #[test]

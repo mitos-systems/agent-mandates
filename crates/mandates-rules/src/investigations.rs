@@ -29,6 +29,40 @@ struct Work {
     wakes: Vec<InvestigationWake>,
     seen: BTreeSet<Pin>,
 }
+
+fn task_id(case: &ObjectId, plan: &Pin) -> Result<ObjectId, Error> {
+    let identity = serde_json::to_vec(&(case, plan)).map_err(|_| Error::Invalid)?;
+    Ok(ObjectId(format!(
+        "investigation.work.{:x}",
+        Sha256::digest(identity)
+    )))
+}
+
+impl Work {
+    // Older books used a book-local sequence. Keep their public task pins
+    // stable, but always namespace the shared ledger by case and exact plan.
+    fn funding(&self) -> Result<InvestigationFunding, Error> {
+        Ok(InvestigationFunding {
+            task: Pin {
+                id: task_id(&self.case.id, &self.plan)?,
+                version: self.task.pin.version,
+            },
+            budget: self.task.budget,
+            release: terminal(&self.task.state),
+        })
+    }
+
+    fn clear_wait(&mut self) {
+        if let Some(last) = self.wakes.last() {
+            self.task.cursor = last.sequence;
+        }
+        self.wakes.clear();
+        self.seen.clear();
+        self.task.wait_subscriptions.clear();
+        self.wake_at = None;
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct WorkRetry {
     key: [u8; 32],
@@ -85,8 +119,8 @@ impl InvestigationBook {
         Ok(self.apply_with_event(registry, host, cases, request)?.0)
     }
 
-    /// Return any new registry spend event alongside the task receipt. Free
-    /// actions and retries produce no event. Persist the book and registry together.
+    /// Expose registry events for pledge opening, metered spend and release.
+    /// Persist both stores and the optional event in the same transaction.
     pub fn apply_with_event(
         &mut self,
         registry: &mut Registry,
@@ -115,7 +149,7 @@ impl InvestigationBook {
             reader: &rep.id,
             verification: host.verification,
         };
-        let header = cases.header(&access)?;
+        let header = &cases.authorize_case(&access)?.header;
         let (plan, cancellation) = match &request.command {
             InvestigationCommand::Open { plan } => (plan.clone(), None),
             InvestigationCommand::Advance { task, action } => {
@@ -179,7 +213,6 @@ impl InvestigationBook {
         if cancellation.is_none() && host.now.value >= header.deadline.value {
             return Err(Error::Stale);
         }
-        let mut next = self.clone();
         let mut work = match &request.command {
             InvestigationCommand::Open { .. } => {
                 if !current
@@ -188,35 +221,19 @@ impl InvestigationBook {
                 {
                     return Err(Error::Stale);
                 }
-                if next.tasks.len() >= self.limits.tasks {
+                if self.tasks.len() >= self.limits.tasks {
                     return Err(Error::Limit);
                 }
-                if next
+                if self
                     .tasks
                     .values()
                     .any(|w| w.case.id == header.pin.id && w.plan == plan)
                 {
                     return Err(Error::Conflict);
                 }
-                let pledged = next
-                    .tasks
-                    .values()
-                    .filter(|w| w.representative == rep.id && !terminal(&w.task.state))
-                    .try_fold(0u64, |sum, w| {
-                        sum.checked_add(w.task.budget.checked_sub(w.spent).ok_or(Error::Invalid)?)
-                            .ok_or(Error::Limit)
-                    })?;
-                if pledged.checked_add(definition.budget).ok_or(Error::Limit)?
-                    > rep.available_budget
-                {
-                    return Err(Error::Limit);
-                }
                 let mut task = definition;
                 task.pin = Pin {
-                    id: ObjectId(format!(
-                        "investigation.work.{}",
-                        next.tasks.len().checked_add(1).ok_or(Error::Limit)?
-                    )),
+                    id: task_id(&header.pin.id, &plan)?,
                     version: Version(1),
                 };
                 Work {
@@ -231,7 +248,7 @@ impl InvestigationBook {
                 }
             }
             InvestigationCommand::Advance { task, action } => {
-                let mut work = next.tasks.get(&task.id).ok_or(Error::Denied)?.clone();
+                let mut work = self.tasks.get(&task.id).ok_or(Error::Denied)?.clone();
                 if work.case.id != header.pin.id || work.representative != rep.id {
                     return Err(Error::Denied);
                 }
@@ -258,7 +275,7 @@ impl InvestigationBook {
                         subscriptions,
                         wake_at,
                     } if work.task.state == InvestigationState::Working => {
-                        if subscriptions.len() > next.limits.subscriptions
+                        if subscriptions.len() > self.limits.subscriptions
                             || subscriptions.iter().collect::<BTreeSet<_>>().len()
                                 != subscriptions.len()
                             || (subscriptions.is_empty() && wake_at.is_none())
@@ -298,7 +315,7 @@ impl InvestigationBook {
                         if work.task.state == InvestigationState::Working =>
                     {
                         if evidence.is_empty()
-                            || evidence.len() > next.limits.subscriptions
+                            || evidence.len() > self.limits.subscriptions
                             || evidence.iter().collect::<BTreeSet<_>>().len() != evidence.len()
                         {
                             return Err(Error::Invalid);
@@ -339,43 +356,76 @@ impl InvestigationBook {
             return Err(Error::Limit);
         }
         if terminal(&work.task.state) {
-            if let Some(last) = work.wakes.last() {
-                work.task.cursor = last.sequence;
-            }
-            work.wakes.clear();
-            work.seen.clear();
-            work.task.wait_subscriptions.clear();
-            work.wake_at = None;
+            work.clear_wait();
         }
         let receipt = work.task.pin.clone();
-        next.index(&work);
-        next.tasks.insert(receipt.id.clone(), work);
-        next.retries.push(WorkRetry {
+        let opening = matches!(request.command, InvestigationCommand::Open { .. });
+        let release = terminal(&work.task.state);
+        let live = self
+            .tasks
+            .values()
+            .filter(|w| !terminal(&w.task.state))
+            .count();
+        // Keep one receipt for cancellation per live task, including this one.
+        if !release
+            && checked_count([self.retries.len(), 1, live, usize::from(opening)])?
+                > self.limits.receipts
+        {
+            return Err(Error::Limit);
+        }
+
+        // The registry write is the final fallible step. Zero-cost opening
+        // and closing still change the shared pledge ledger.
+        let event = if opening || host.cost > 0 || release {
+            let identity =
+                serde_json::to_vec(&(&work.case.id, &receipt)).map_err(|_| Error::Invalid)?;
+            // Keep the key within the space used by legacy task keys, even
+            // when the case and plan IDs are long.
+            let digest = format!("{:x}", Sha256::digest(identity));
+            let charge = registry.record_event(
+                &rep.actor,
+                host.authority,
+                host.now,
+                &format!("inv:{}", &digest[..32]),
+                Command::Spend {
+                    id: rep.id,
+                    expected: rep.version,
+                    amount: host.cost,
+                },
+                Some(work.funding()?),
+            )?;
+            Some(charge.1.ok_or(Error::Conflict)?)
+        } else {
+            None
+        };
+        self.index(&work);
+        self.tasks.insert(receipt.id.clone(), work);
+        self.retries.push(WorkRetry {
             key,
             digest,
             receipt: receipt.clone(),
         });
-        next.clock = host.now.clone();
-        // Registry::apply is atomic and is the final fallible step.
-        let event = if host.cost > 0 {
-            registry
-                .apply_with_event(
-                    &rep.actor,
-                    host.authority,
-                    host.now,
-                    &format!("investigation:{}:{}", receipt.id.0, receipt.version.0),
-                    Command::Spend {
-                        id: rep.id,
-                        expected: rep.version,
-                        amount: host.cost,
-                    },
-                )?
-                .1
-        } else {
-            None
-        };
-        *self = next;
+        self.clock = host.now.clone();
         Ok((receipt, event))
+    }
+
+    /// At upgrade, register outstanding work from a pre-pledge backup.
+    /// Run once for each legacy book in a single host checkpoint before use.
+    /// This preserves task pins, prior spend and the registry journal.
+    pub fn migrate_pledges(&self, registry: &mut Registry) -> Result<(), Error> {
+        let mut staged = registry.clone();
+        for work in self.tasks.values().filter(|w| !terminal(&w.task.state)) {
+            staged.restore_pledge(&work.representative, work.funding()?, work.spent)?;
+        }
+        *registry = staged;
+        Ok(())
+    }
+
+    /// Retire all but the newest retry records at a durable host checkpoint.
+    pub fn checkpoint_receipts(&mut self, retain: usize) -> usize {
+        let count = self.retries.len().saturating_sub(retain);
+        self.retries.drain(..count);
+        count
     }
 
     fn index(&mut self, work: &Work) {
@@ -384,14 +434,19 @@ impl InvestigationBook {
             for source in &old.task.wait_subscriptions {
                 if let Some(ids) = self.subscriptions.get_mut(&source.id) {
                     ids.remove(&old.task.pin.id);
+                    if ids.is_empty() {
+                        self.subscriptions.remove(&source.id);
+                    }
                 }
             }
-            if let Some(ids) = old
-                .wake_at
-                .as_ref()
-                .and_then(|at| self.timers.get_mut(&at.value))
-            {
-                ids.remove(&old.task.pin.id);
+            if let Some(at) = &old.wake_at {
+                let empty = self.timers.get_mut(&at.value).is_some_and(|ids| {
+                    ids.remove(&old.task.pin.id);
+                    ids.is_empty()
+                });
+                if empty {
+                    self.timers.remove(&at.value);
+                }
             }
         }
         if work.task.state == InvestigationState::Waiting {
@@ -418,7 +473,7 @@ impl InvestigationBook {
     ) -> Result<InvestigationProgress, Error> {
         self.time(access.gate.now)?;
         let work = self.tasks.get(task).ok_or(Error::Denied)?;
-        let header = cases.header(access)?;
+        let header = &cases.authorize_case(access)?.header;
         if header.pin.id != work.case.id {
             return Err(Error::Denied);
         }
@@ -507,35 +562,13 @@ impl InvestigationBook {
         if !cases.work_reference(access, &changed)?.current {
             return Err(Error::Stale);
         }
-        let case = cases.header(access)?.pin.id;
+        let header = &cases.authorize_case(access)?.header;
         let ids = self
             .subscriptions
             .get(&changed.id)
             .cloned()
             .unwrap_or_default();
-        let mut next = self.clone();
-        for id in ids {
-            let work = next.tasks.get(&id).ok_or(Error::Invalid)?;
-            if work.case.id != case
-                || work.seen.contains(&changed)
-                || !work
-                    .task
-                    .wait_subscriptions
-                    .iter()
-                    .any(|p| p.id == changed.id && changed.version > p.version)
-            {
-                continue;
-            }
-            next.enqueue(&id, Some(changed.clone()), access.gate.now)?;
-            next.tasks
-                .get_mut(&id)
-                .ok_or(Error::Invalid)?
-                .seen
-                .insert(changed.clone());
-        }
-        next.clock = access.gate.now.clone();
-        *self = next;
-        Ok(())
+        self.wake_batch(header, access.gate.now, ids, Some(changed))
     }
 
     pub fn notify_due(
@@ -544,54 +577,84 @@ impl InvestigationBook {
         cases: &CaseWorkspace,
     ) -> Result<(), Error> {
         self.time(access.gate.now)?;
-        let case = cases.header(access)?.pin.id;
-        let ids: Vec<_> = self
+        let header = &cases.authorize_case(access)?.header;
+        let ids = self
             .timers
             .range(..=access.gate.now.value)
             .flat_map(|(_, ids)| ids.iter().cloned())
             .collect();
-        let mut next = self.clone();
+        self.wake_batch(header, access.gate.now, ids, None)
+    }
+
+    /// Stage only changed tasks. Reclaim expired wakes before testing capacity,
+    /// even when a delayed poll includes both expired and live timers.
+    fn wake_batch(
+        &mut self,
+        header: &DecisionCase,
+        now: &TimePoint,
+        ids: BTreeSet<ObjectId>,
+        source: Option<Pin>,
+    ) -> Result<(), Error> {
+        let mut staged = Vec::new();
+        let mut retained = 0usize;
+        for work in self.tasks.values() {
+            if work.task.deadline.value <= now.value
+                || (work.case.id == header.pin.id && work.case != header.pin)
+            {
+                if work.wake_at.is_some()
+                    || !work.task.wait_subscriptions.is_empty()
+                    || !work.wakes.is_empty()
+                    || !work.seen.is_empty()
+                {
+                    let mut updated = work.clone();
+                    updated.clear_wait();
+                    staged.push(updated);
+                }
+            } else {
+                retained = checked_count([retained, work.wakes.len(), work.seen.len()])?;
+            }
+        }
         for id in ids {
-            let work = next.tasks.get(&id).ok_or(Error::Invalid)?;
-            if work.case.id != case {
+            let work = self.tasks.get(&id).ok_or(Error::Invalid)?;
+            if work.case != header.pin || work.task.deadline.value <= now.value {
                 continue;
             }
             let mut updated = work.clone();
-            updated.wake_at = None;
-            next.index(&updated);
-            next.tasks.insert(id.clone(), updated);
-            next.enqueue(&id, None, access.gate.now)?;
+            if let Some(changed) = &source {
+                if !work
+                    .task
+                    .wait_subscriptions
+                    .iter()
+                    .any(|p| p.id == changed.id && changed.version > p.version)
+                    || !updated.seen.insert(changed.clone())
+                {
+                    continue;
+                }
+            } else {
+                updated.wake_at = None;
+            }
+            retained = checked_count([retained, 1, usize::from(source.is_some())])?;
+            if retained > self.limits.events {
+                return Err(Error::Limit);
+            }
+            let sequence = work
+                .task
+                .cursor
+                .checked_add(work.wakes.len() as u64)
+                .and_then(|v| v.checked_add(1))
+                .ok_or(Error::Limit)?;
+            updated.wakes.push(InvestigationWake {
+                sequence,
+                source: source.clone(),
+                at: now.clone(),
+            });
+            staged.push(updated);
         }
-        next.clock = access.gate.now.clone();
-        *self = next;
-        Ok(())
-    }
-
-    fn enqueue(&mut self, id: &ObjectId, source: Option<Pin>, at: &TimePoint) -> Result<(), Error> {
-        let retained = checked_count(
-            self.tasks
-                .values()
-                .flat_map(|w| [w.wakes.len(), w.seen.len()]),
-        )?;
-        if retained
-            .checked_add(if source.is_some() { 2 } else { 1 })
-            .ok_or(Error::Limit)?
-            > self.limits.events
-        {
-            return Err(Error::Limit);
+        for updated in staged {
+            self.index(&updated);
+            self.tasks.insert(updated.task.pin.id.clone(), updated);
         }
-        let work = self.tasks.get_mut(id).ok_or(Error::Denied)?;
-        let sequence = work
-            .task
-            .cursor
-            .checked_add(work.wakes.len() as u64)
-            .and_then(|v| v.checked_add(1))
-            .ok_or(Error::Limit)?;
-        work.wakes.push(InvestigationWake {
-            sequence,
-            source,
-            at: at.clone(),
-        });
+        self.clock = now.clone();
         Ok(())
     }
 }
