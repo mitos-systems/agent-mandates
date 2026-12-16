@@ -13,6 +13,7 @@ impl VerificationAuthority {
     }
 }
 
+/// Issue, criterion and visible evidence submitted for host evaluation.
 pub struct ResolutionInput {
     pub case: DecisionCase,
     pub proposal: CaseResolution,
@@ -60,9 +61,8 @@ impl CaseWorkspace {
         {
             return Err(Error::Invalid);
         }
-        if let Some(old) = self.entries.get(&resolution.pin.id).and_then(|v| v.last())
-            && let CaseArtifact::Resolution(old) = &old.document.artifact
-            && old.target != resolution.target
+        if matches!(self.entries.get(&resolution.pin.id).and_then(|v| v.last()).map(|entry| &entry.document.artifact),
+            Some(CaseArtifact::Resolution(old)) if old.target != resolution.target)
         {
             return Err(Error::Invalid);
         }

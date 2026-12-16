@@ -70,6 +70,7 @@ struct WorkRetry {
     receipt: Pin,
 }
 
+/// Investigation tasks, work receipts and pending source or timer notifications.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InvestigationBook {
     clock: TimePoint,
@@ -378,11 +379,14 @@ impl InvestigationBook {
         let event = if opening || host.cost > 0 || release {
             let identity =
                 serde_json::to_vec(&(&work.case.id, &receipt)).map_err(|_| Error::Invalid)?;
+            // Keep the key within the space used by legacy task keys, even
+            // when the case and plan IDs are long.
+            let digest = format!("{:x}", Sha256::digest(identity));
             let charge = registry.record_event(
                 &rep.actor,
                 host.authority,
                 host.now,
-                &format!("investigation:{:x}", Sha256::digest(identity)),
+                &format!("inv:{}", &digest[..32]),
                 Command::Spend {
                     id: rep.id,
                     expected: rep.version,

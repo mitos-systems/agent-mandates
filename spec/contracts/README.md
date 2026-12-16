@@ -11,6 +11,8 @@ The JSON files below are the normative inputs. Field order is significant for th
 | [records](records.json) | Versioned domain records and registry journal events |
 | [machines](machines.json) | Total transition tables for representative lifecycle, session state and effect state |
 
+Each definition includes a `doc` summary for generated Rust documentation. Use `field_docs` to explain individual fields by name. These annotations do not change wire shapes.
+
 Each object has `fields`, `values` or `variants`. A field names a scalar, another definition or a container. The container notation describes JSON as follows.
 
 | Notation | JSON |
@@ -20,6 +22,8 @@ Each object has `fields`, `values` or `variants`. A field names a scalar, anothe
 | `BTreeMap<K, V>` | Object keyed by strings, serialized in Rust key order |
 | `Option<T>` | Value, null or omitted field |
 | `Box<T>` | Same wire value as T |
+
+An optional field listed in `omit_none` is omitted when absent. This keeps ordinary v1 journal events byte-compatible when adding optional investigation funding metadata.
 
 An externally tagged command has one member named for the variant. Unit variants are strings. A variant with fields has a closed object payload. Only fields listed under `defaults` or typed as optional may be omitted. IDs are references. Version numbers and economic quantities are integers. Use an exact JSON reader for the entire u64 range. Counts typed as `usize` must additionally fit the host.
 

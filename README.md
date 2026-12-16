@@ -6,13 +6,23 @@ A buyer might authorize a desk to negotiate with a supplier. The desk can delega
 
 ## Try it
 
-Use a Rust toolchain with edition 2024 support. The workspace was tested with Rust 1.100.
+Use Rust 1.85 or newer. From the workspace root, run the delegation example.
 
 ```sh
 cargo run --locked -p agent-mandates --example delegation
 ```
 
-The [example](crates/agent-mandates/examples/delegation.rs) creates both representatives, exercises an allowed and a denied operation, and checks the remaining balance.
+The reader can inspect quotes and the desk retains 45 work units. Replace `delegation` with any example name below. These examples use synthetic host data and run without external services.
+
+| Example | What it demonstrates |
+| --- | --- |
+| [delegation](crates/agent-mandates/examples/delegation.rs) | Issue and narrow a grant, activate both representatives and check allowed and denied access |
+| [disclosure](crates/agent-mandates/examples/disclosure.rs) | Apply a source policy, send a quote and inspect the buyer’s inbox |
+| [negotiation](crates/agent-mandates/examples/negotiation.rs) | Open a session, join, propose terms and collect both acceptances |
+| [replay](crates/agent-mandates/examples/replay.rs) | Journal a command once across retries and reconstruct the registry |
+| [dispatch](crates/agent-mandates/examples/dispatch.rs) | Reserve capacity, persist dispatch intent and reconcile an uncertain delivery |
+
+## Embed the library
 
 For a sibling checkout add this dependency, adjusting the path relative to your manifest.
 
@@ -21,7 +31,11 @@ For a sibling checkout add this dependency, adjusting the path relative to your 
 agent-mandates = { path = "../agent-mandates/crates/agent-mandates" }
 ```
 
-Use `agent_mandates::*` for the public API. The [typed helpers](crates/mandates-contract/src/typed.rs) distinguish conversation and proposal revisions, work budgets and resource quantities while preserving v1 JSON. The underlying v1 records still accept shared `Pin`, `Version` and integer fields.
+Start with `use agent_mandates::prelude::*;` for lifecycle commands. The [crate guide](crates/agent-mandates/src/lib.rs) shows a complete issue and activation flow. Run `cargo doc --open -p agent-mandates` to browse the API locally.
+
+`Limits::small()` supplies explicit starting bounds for a small registry. Check them against your workload. `MandateBuilder` starts with no operations, recipients, resources or purposes, zero work units and no delegation. Add the required scope and pass current host data to `build`. A successful spawn allocates work units.
+
+The full API remains available at the crate root. The [typed helpers](crates/mandates-contract/src/typed.rs) distinguish conversation and proposal revisions, work budgets and resource quantities while preserving v1 JSON. The underlying v1 records still accept shared `Pin`, `Version` and integer fields.
 
 ## Where to start
 
@@ -36,6 +50,13 @@ Use `agent_mandates::*` for the public API. The [typed helpers](crates/mandates-
 3. Use `InformationSpace` and `ExchangeBook` to control disclosure and negotiate an exact offer. Serve authorized projections to agents and users. Complete store snapshots can contain private material.
 4. Use `CaseWorkspace`, `InvestigationBook` and `DependencyGraph` to track evidence and review decisions. `CapacityScenario` evaluates hypothetical demand without reserving anything.
 5. Resolve the basis for a real action through an application-owned `EffectPolicy`. Persist the reservation and dispatch intent before calling a connector. Serialize the final authority check with dispatch. Reconcile unknown delivery with the connector using the original dispatch key.
+
+## Handle failures and retries
+
+- Use `decode_detailed::<Command>(bytes, max_bytes)` during integration. A string in the spend amount field reports `$.Spend.amount`. Missing fields and duplicate keys identify the enclosing object. Details can contain private input, so return only `failure.error` to clients.
+- Use `Registry::apply_with_event` for trusted host diagnostics. `ApplyError::KeyConflict` means the caller reused a key for a different payload within an operation. `IdentityConflict` means a representative, actor or mandate is already registered. Map these to v1 codes with `Error::from`.
+- Persist the updated registry and each returned `Some(event)` together. A retry returns `None` for the event. Keep the historical authority separately. Persist pledge and spend events from `InvestigationBook::apply_with_event`. See [upgrading investigation books](spec/invariants.md#investigation-accounting-and-upgrade) before loading older snapshots.
+- Compare `registry.usage()` with `registry.limits()`. Include `registry.reserved_receipts()` when sizing space for cleanup. A host can call `grow_retention` to raise storage limits without losing retry history. Save a new snapshot as the [replay baseline](spec/invariants.md#atomicity-and-replay) after changing limits.
 
 ## Contract and checks
 

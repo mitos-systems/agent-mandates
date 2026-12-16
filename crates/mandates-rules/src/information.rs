@@ -58,6 +58,7 @@ struct InformationRetry {
     receipt: InformationReceipt,
 }
 
+/// Governed sources, policies and mailboxes. Serve checked projections to readers.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InformationSpace {
     #[serde(deserialize_with = "crate::lifecycle::contract_version")]

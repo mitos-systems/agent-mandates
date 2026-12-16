@@ -1,5 +1,12 @@
 {
   "AccessRequest": {
+    "field_docs": {
+      "operation": "Requested capability.",
+      "resources": "All affected resources, including keys of amounts.",
+      "recipients": "Principal audience for disclosure.",
+      "purpose": "Single authorized use of the data.",
+      "amounts": "Requested integer quantity for each metered resource."
+    },
     "doc": "One structured access/effect request. Text cannot add a resource or audience.",
     "fields": {
       "operation": "Operation",
@@ -10,6 +17,7 @@
     }
   },
   "Command": {
+    "doc": "Lifecycle mutation submitted to a registry.",
     "variants": {
       "Spawn": {
         "actor": "CallerId",
@@ -55,6 +63,7 @@
     }
   },
   "ExchangeCommand": {
+    "doc": "Participant operation on a conversation.",
     "variants": {
       "Join": {
         "expected": "Version"
@@ -102,6 +111,7 @@
     }
   },
   "ExchangeRequest": {
+    "doc": "Participant command bound to a session and mandate revision.",
     "fields": {
       "session": "ObjectId",
       "representative": "RepresentativeId",
@@ -110,6 +120,7 @@
     }
   },
   "HostExchangeCommand": {
+    "doc": "Administrative change to a session by the trusted host.",
     "variants": {
       "Membership": {
         "expected_roster": "Version",
@@ -131,6 +142,7 @@
     }
   },
   "SourceWrite": {
+    "doc": "New source revision with disclosure policy and dependencies.",
     "fields": {
       "pin": "Pin",
       "resource": "ResourceRef",
@@ -141,6 +153,7 @@
     }
   },
   "SendMessage": {
+    "doc": "Request to disclose governed content to selected representatives.",
     "fields": {
       "id": "ObjectId",
       "sender": "RepresentativeId",
@@ -152,6 +165,7 @@
     }
   },
   "ReviewDraft": {
+    "doc": "Exact outbound text and audience submitted for review.",
     "fields": {
       "pin": "Pin",
       "representative": "RepresentativeId",
@@ -166,6 +180,7 @@
     }
   },
   "InvestigationAction": {
+    "doc": "Requested progress on an existing investigation.",
     "variants": {
       "Start": null,
       "Wait": {
@@ -183,6 +198,7 @@
     }
   },
   "InvestigationCommand": {
+    "doc": "Open a plan or advance a task at its current revision.",
     "variants": {
       "Open": {
         "plan": "Pin"
@@ -194,6 +210,7 @@
     }
   },
   "InvestigationRequest": {
+    "doc": "Keyed investigation operation on behalf of a representative.",
     "fields": {
       "representative": "RepresentativeId",
       "key": "String",
@@ -209,6 +226,7 @@
     }
   },
   "ExplanationRequest": {
+    "doc": "Requested detail, vocabulary and areas to explore.",
     "fields": {
       "depth": "ExplanationDepth",
       "terms": "BTreeSet<String>",

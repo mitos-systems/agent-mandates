@@ -1248,3 +1248,44 @@ fn legacy_investigation_checkpoint_retains_public_pin_and_prior_spend() {
         f.registry
     );
 }
+
+#[test]
+fn investigation_spend_is_journaled_once() {
+    let (mut f, mut cases, mut work) = setup_work();
+    f.publish_governed(
+        &mut cases,
+        "a",
+        "plan",
+        &plan("plan", actor("b"), InvestigationMethod::TechnicalTest, 8),
+    )
+    .unwrap();
+    let before = f.registry.clone();
+    let host = InvestigationHost {
+        caller: &actor("b"),
+        human: None,
+        authority: &f.auth,
+        now: &f.now,
+        information: &f.info,
+        exchanges: &f.book,
+        verification: None,
+        cost: 2,
+    };
+    let request = InvestigationRequest {
+        representative: "b".into(),
+        key: "start".into(),
+        command: InvestigationCommand::Open {
+            plan: pin("plan", 1),
+        },
+    };
+    let (task, event) = work
+        .apply_with_event(&mut f.registry, &host, &cases, request.clone())
+        .unwrap();
+    assert_eq!(
+        before.replay([(&event.unwrap(), &f.auth)]).unwrap(),
+        f.registry
+    );
+    assert_eq!(
+        work.apply_with_event(&mut f.registry, &host, &cases, request),
+        Ok((task, None))
+    );
+}

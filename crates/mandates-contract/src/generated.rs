@@ -2,6 +2,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 pub const CONTRACT_VERSION: u32 = 1;
+/// Person or organization represented by a mandate.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct PrincipalRef(pub String);
@@ -10,6 +11,7 @@ impl From<&str> for PrincipalRef {
         Self(s.into())
     }
 }
+/// Host identifier for an authenticated caller or actor.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct CallerId(pub String);
@@ -18,6 +20,7 @@ impl From<&str> for CallerId {
         Self(s.into())
     }
 }
+/// Identity of one representative in the registry.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RepresentativeId(pub String);
@@ -26,6 +29,7 @@ impl From<&str> for RepresentativeId {
         Self(s.into())
     }
 }
+/// Identity of one grant across revisions.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MandateId(pub String);
@@ -34,6 +38,7 @@ impl From<&str> for MandateId {
         Self(s.into())
     }
 }
+/// Exact host resource selector or metered unit.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ResourceRef(pub String);
@@ -42,6 +47,7 @@ impl From<&str> for ResourceRef {
         Self(s.into())
     }
 }
+/// Host-defined use for which access is requested.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Purpose(pub String);
@@ -50,6 +56,7 @@ impl From<&str> for Purpose {
         Self(s.into())
     }
 }
+/// Name of the clock used to interpret a time value.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ClockDomain(pub String);
@@ -58,6 +65,7 @@ impl From<&str> for ClockDomain {
         Self(s.into())
     }
 }
+/// Opaque reference to a versioned domain object.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ObjectId(pub String);
@@ -66,16 +74,18 @@ impl From<&str> for ObjectId {
         Self(s.into())
     }
 }
+/// Shared v1 revision number. See the typed module for domain-specific revisions.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Version(pub u64);
+/// Stable refusal codes for v1 clients. Host diagnostics can carry additional detail.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error, Serialize, Deserialize)]
 pub enum Error {
     #[error("operation unavailable")]
     Denied,
     #[error("stale authorized state")]
     Stale,
-    #[error("idempotency key reused with a different command")]
+    #[error("request conflicts with existing state or retry history")]
     Conflict,
     #[error("invalid contract or transition")]
     Invalid,
@@ -84,6 +94,7 @@ pub enum Error {
     #[error("clock domain mismatch or time moved backwards")]
     Clock,
 }
+/// Capability checked against each mandate in the active chain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, PartialOrd, Ord)]
 #[serde(deny_unknown_fields)]
 #[serde(rename_all = "snake_case")]
@@ -108,6 +119,7 @@ pub enum Operation {
     Commit,
     Dispatch,
 }
+/// Basis of a claim, including the distinction between expressed and inferred preferences.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum EvidenceKind {
@@ -119,6 +131,7 @@ pub enum EvidenceKind {
     InferredPreference,
     Authority,
 }
+/// Directed link between two versioned artifacts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Relation {
@@ -133,12 +146,14 @@ pub enum Relation {
     DerivedFrom,
     Supersedes,
 }
+/// Select bilateral negotiation or multi-party deliberation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ExchangeProfile {
     Bilateral,
     Deliberation,
 }
+/// Lifecycle of a conversation from invitation through agreement or closure.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum SessionState {
@@ -148,6 +163,7 @@ pub enum SessionState {
     Closed,
     Expired,
 }
+/// Reason a session may restrict further operations.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, PartialOrd, Ord)]
 #[serde(deny_unknown_fields)]
 pub enum Hold {
@@ -156,6 +172,7 @@ pub enum Hold {
     Policy,
     Reconciliation,
 }
+/// Action recorded in an exchange notice.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ExchangeOperation {
@@ -176,6 +193,7 @@ pub enum ExchangeOperation {
     Assess,
     RequestInvestigation,
 }
+/// Position of a principal on a recommendation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AssessmentStatus {
@@ -185,6 +203,7 @@ pub enum AssessmentStatus {
     Abstention,
     Pending,
 }
+/// Source of an idea or change in a contribution.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum OriginKind {
@@ -196,6 +215,7 @@ pub enum OriginKind {
     Validation,
     Correction,
 }
+/// How two interpretations differ.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Disagreement {
@@ -203,6 +223,7 @@ pub enum Disagreement {
     CausalMeaning,
     CompetingRequirements,
 }
+/// Type of work and whether it requires human participation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum InvestigationMethod {
@@ -211,6 +232,7 @@ pub enum InvestigationMethod {
     HumanInterview,
     HumanJudgment,
 }
+/// Progress of a governed investigation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum InvestigationState {
@@ -223,6 +245,7 @@ pub enum InvestigationState {
     Stale,
     Cancelled,
 }
+/// Reservation and delivery status. Reconcile unknown delivery using the original dispatch key.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ActionState {
@@ -234,6 +257,7 @@ pub enum ActionState {
     UnknownDelivery,
     Cancelled,
 }
+/// Representative state. Only active representatives can exercise authority.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
 #[serde(deny_unknown_fields)]
 pub enum Lifecycle {
@@ -245,6 +269,7 @@ pub enum Lifecycle {
     Expired,
     Revoked,
 }
+/// Progress of a request to change a mandate.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AuthorityRequestState {
@@ -253,6 +278,7 @@ pub enum AuthorityRequestState {
     Declined,
     Stale,
 }
+/// Purpose of private input from a human.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum HumanInteractionKind {
@@ -263,12 +289,14 @@ pub enum HumanInteractionKind {
     ChangedPreference,
     NewEvidence,
 }
+/// Select a catalog inquiry or a shared contribution.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum MessageRoute {
     TargetedInquiry,
     SharedContribution,
 }
+/// Result of evaluating assessments under the consensus policy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ConsensusStatus {
@@ -279,6 +307,7 @@ pub enum ConsensusStatus {
     Incomplete,
     Stale,
 }
+/// Result of verifying evidence for a specific issue.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ResolutionFinding {
@@ -286,34 +315,41 @@ pub enum ResolutionFinding {
     Inconclusive,
     Refuted,
 }
+/// Amount of supporting detail to include in a personal explanation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ExplanationDepth {
     Overview,
     Detailed,
 }
+/// How to handle changes to a dependency.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum InvalidationMode {
     Recompute,
     ReviewOnly,
 }
+/// Whether a capacity estimate has been confirmed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum CapacityCertainty {
     Confirmed,
     Estimated,
 }
+/// How an existing commitment uses capacity.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AllocationKind {
     Reservation,
     Allocation,
 }
+/// Host clock reading. Compare values only within the same domain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TimePoint {
+    #[doc = "Clock shared by all timestamps in this store."]
     pub domain: ClockDomain,
+    #[doc = "Monotonic tick in host-defined units."]
     pub value: u64,
 }
 /// Exact finite selectors. There are no wildcards, policy scripts, or implicit descendants. Hosts resolve hierarchical selectors before issuing a mandate.
@@ -333,34 +369,53 @@ pub struct Scope {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthorityConstraints {
+    #[doc = "Inclusive lower bound in the mandate clock domain."]
     pub not_before: u64,
+    #[doc = "Maximum quantity per resource for a request."]
     pub amount_ceilings: BTreeMap<ResourceRef, u64>,
+    #[doc = "Operations requiring separate approval on the effect path."]
     #[serde(deserialize_with = "crate::unique_set")]
     pub approval_required: BTreeSet<Operation>,
 }
+/// Exact mandate revision required by a child or exchange request.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MandateBinding {
     pub id: MandateId,
     pub version: Version,
 }
+/// Authority and work budget granted to one representative.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExecutionMandate {
+    #[doc = "Unique within the registry, including retired mandates."]
     pub id: MandateId,
+    #[doc = "Starts at one and advances on mandate revision."]
     pub version: Version,
+    #[doc = "Caller issuing this mandate."]
     pub issuer: CallerId,
+    #[doc = "Principal funding the root of this chain."]
     pub principal: PrincipalRef,
+    #[doc = "Representative bound to this grant."]
     pub representative: RepresentativeId,
+    #[doc = "Description of the assignment. Permissions come from scope."]
     pub objective: String,
+    #[doc = "Exact operations, resources, recipients and purposes."]
     pub scope: Scope,
+    #[doc = "Time, quantity and approval restrictions."]
     pub constraints: AuthorityConstraints,
+    #[doc = "Exclusive upper bound in the registry clock domain."]
     pub expires_at: TimePoint,
+    #[doc = "Exact parent mandate revision, absent for a root."]
     pub parent: Option<MandateBinding>,
+    #[doc = "Principal issuance version from the host authority snapshot."]
     pub issuance_version: Version,
+    #[doc = "Remaining child links. Each child must use a smaller value."]
     pub delegation_depth: u16,
+    #[doc = "Original work allocation. See the representative for the current balance."]
     pub budget: u64,
 }
+/// Host record of an actor, current mandate, lifecycle and remaining work.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Representative {
@@ -374,6 +429,7 @@ pub struct Representative {
     pub spent: u64,
     pub prepared: Option<PreparedWork>,
 }
+/// Context and authority revisions to recheck before using prepared work.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PreparedWork {
@@ -382,31 +438,46 @@ pub struct PreparedWork {
     pub authority_chain: Vec<MandateBinding>,
     pub context: BTreeMap<ObjectId, Version>,
 }
+/// Principal work balance after allocations and spending.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrincipalBudget {
     pub available: u64,
     pub spent: u64,
 }
+/// Registry limits on admission, storage and request size.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Limits {
+    #[doc = "Maximum nonterminal representatives across principals."]
     pub active_instances: usize,
+    #[doc = "Nonterminal representatives allowed for one principal."]
     pub active_per_principal: usize,
+    #[doc = "Total identities retained, including terminal representatives."]
     pub retained_instances: usize,
+    #[doc = "Maximum successful commands retained for retries, including terminal transitions."]
     pub command_receipts: usize,
+    #[doc = "Greatest number of child links below a root mandate."]
     pub delegation_depth: u16,
+    #[doc = "Maximum pinned objects in one prepared context."]
     pub context_refs: usize,
+    #[doc = "UTF-8 byte limit for a request key or individual mandate text field."]
     pub text_bytes: usize,
+    #[doc = "Combined resource, recipient, purpose and ceiling entries per mandate."]
     pub scope_entries: usize,
 }
+/// Result of a lifecycle command. A retry returns the original result.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
+    #[doc = "Primary target of the command."]
     pub representative: RepresentativeId,
+    #[doc = "Representative version immediately after execution. Retries can return an older version."]
     pub version: Version,
+    #[doc = "All changed representatives, including parents whose budget changed."]
     pub affected: Vec<RepresentativeId>,
 }
+/// Per-book storage and per-session exchange bounds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExchangeLimits {
@@ -426,6 +497,7 @@ pub struct OfferTerms {
     pub commitment_class: String,
     pub commitments: BTreeMap<PrincipalRef, BTreeMap<ResourceRef, u64>>,
 }
+/// Resulting session revision and any new object or agreement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExchangeReceipt {
@@ -433,6 +505,7 @@ pub struct ExchangeReceipt {
     pub object: Option<Pin>,
     pub agreement: Option<Pin>,
 }
+/// Request awaiting an issuer decision about the required operation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PendingAuthority {
@@ -443,6 +516,7 @@ pub struct PendingAuthority {
     pub needed: Operation,
     pub state: AuthorityRequestState,
 }
+/// Authorized view of proposed terms and their expiry.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicOffer {
@@ -452,6 +526,7 @@ pub struct PublicOffer {
     pub participants: BTreeSet<RepresentativeId>,
     pub expires_at: TimePoint,
 }
+/// Visible contribution with the roster in effect at publication.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicExchangeObject {
@@ -470,6 +545,7 @@ pub struct ExchangeStrategyInput {
     pub context: ContextProjection,
     pub legal_operations: Vec<ExchangeOperation>,
 }
+/// Current conversation view for one authorized participant.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExchangeProjection {
@@ -488,6 +564,7 @@ pub struct ExchangeProjection {
     pub objects: Vec<PublicExchangeObject>,
     pub pending_authority: Vec<PendingAuthority>,
 }
+/// Revalidated consent to an exact proposal by the participating parties.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgreementEvidence {
@@ -515,6 +592,7 @@ pub struct EffectTerms {
     pub payload: String,
     pub expires_at: TimePoint,
 }
+/// Exact action terms and authority presented for human approval.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectReview {
@@ -524,6 +602,7 @@ pub struct EffectReview {
     pub authority: Vec<MandateBinding>,
     pub issuance_version: Version,
 }
+/// Human approval bound to the reviewed action and terms.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectApproval {
@@ -531,6 +610,7 @@ pub struct EffectApproval {
     pub review: EffectReview,
     pub at: TimePoint,
 }
+/// Host record of an action, its terms, reservation and approval.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectRecord {
@@ -540,12 +620,14 @@ pub struct EffectRecord {
     pub approval: Option<EffectApproval>,
     pub committed: bool,
 }
+/// Principals or representatives allowed to read a source.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Readers {
     Principals(BTreeSet<PrincipalRef>),
     Representatives(BTreeSet<RepresentativeId>),
 }
+/// Read and disclosure rules for a set of sources.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InformationPolicy {
@@ -557,6 +639,7 @@ pub struct InformationPolicy {
     #[serde(deserialize_with = "crate::unique_set")]
     pub disclose_to: BTreeSet<PrincipalRef>,
 }
+/// Origin of stored text as evidence or private human input.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum SourceKind {
@@ -566,6 +649,7 @@ pub enum SourceKind {
         kind: HumanInteractionKind,
     },
 }
+/// Storage, mailbox and context bounds for an information space.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InformationLimits {
@@ -582,6 +666,7 @@ pub struct InformationLimits {
     pub mailbox_pending: usize,
     pub reviews: usize,
 }
+/// Text from a specific authorized source revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextItem {
@@ -598,11 +683,13 @@ pub struct ContextProjection {
     pub purpose: Purpose,
     pub items: Vec<ContextItem>,
 }
+/// Revision accepted by an information operation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InformationReceipt {
     pub object: Pin,
 }
+/// Private text supplied by a host-authenticated human.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HumanInput {
@@ -622,6 +709,7 @@ pub enum OutboundContent {
     Question { catalog: Pin, name: String },
     Protocol(ProtocolNotice),
 }
+/// Exchange notification generated by the protocol.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProtocolNotice {
@@ -630,6 +718,7 @@ pub struct ProtocolNotice {
     pub object: Option<Pin>,
     pub payload: Option<Box<OutboundContent>>,
 }
+/// Approved wording, aliases and precision of one inquiry.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CatalogQuestion {
@@ -640,6 +729,7 @@ pub struct CatalogQuestion {
     pub precision: u32,
     pub text: String,
 }
+/// Questions and query limits for a session and audience.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuestionCatalog {
@@ -655,6 +745,7 @@ pub struct QuestionCatalog {
     pub max_precision: u32,
     pub questions: Vec<CatalogQuestion>,
 }
+/// Delivery visible to a recipient for a specific purpose.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageProjection {
@@ -666,6 +757,7 @@ pub struct MessageProjection {
     pub text: String,
     pub attribution: Attribution,
 }
+/// Bounds on tasks, retries, events and subscriptions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationLimits {
@@ -674,6 +766,7 @@ pub struct InvestigationLimits {
     pub events: usize,
     pub subscriptions: usize,
 }
+/// Ordered notification of a source change or timer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationWake {
@@ -681,6 +774,7 @@ pub struct InvestigationWake {
     pub source: Option<Pin>,
     pub at: TimePoint,
 }
+/// Current work, spend and pending notifications for a plan.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationProgress {
@@ -690,6 +784,7 @@ pub struct InvestigationProgress {
     pub inputs_current: bool,
     pub wakes: Vec<InvestigationWake>,
 }
+/// Typed content of one versioned case document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum CaseArtifact {
@@ -704,6 +799,7 @@ pub enum CaseArtifact {
     Contribution(Contribution),
     Outcome(OutcomeReview),
 }
+/// Authorized case document with freshness and outstanding issues.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaseArtifactView {
@@ -715,6 +811,7 @@ pub struct CaseArtifactView {
     #[serde(deserialize_with = "crate::unique_set")]
     pub resolutions: BTreeSet<Pin>,
 }
+/// Positions, missing perspectives and unresolved issues for a recommendation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsensusReport {
@@ -738,12 +835,14 @@ pub struct ConsensusReport {
     pub unresolved: BTreeSet<String>,
     pub assessments: Vec<Pin>,
 }
+/// Condition or question that evidence can resolve.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ResolutionIssue {
     Condition(ObjectId),
     Question(String),
 }
+/// Exact record and issue being evaluated.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResolutionTarget {
@@ -762,6 +861,7 @@ pub struct CaseResolution {
     pub finding: ResolutionFinding,
     pub explanation: String,
 }
+/// Material presented to a human before recording a choice.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionReview {
@@ -779,6 +879,7 @@ pub struct DecisionReview {
     pub unresolved: BTreeSet<String>,
     pub previous_decision: Option<Pin>,
 }
+/// Recorded decision with review and supersession status.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionView {
@@ -787,6 +888,7 @@ pub struct DecisionView {
     pub review_required: bool,
     pub superseded_by: Option<Pin>,
 }
+/// Contributions grouped by shared roots.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContributionFamily {
@@ -794,6 +896,7 @@ pub struct ContributionFamily {
     pub roots: BTreeSet<Pin>,
     pub contributions: Vec<Contribution>,
 }
+/// Visible case material and outstanding questions for a reader.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthorizedBrief {
@@ -815,12 +918,14 @@ pub struct AuthorizedBrief {
     pub unresolved: BTreeSet<String>,
     pub current: bool,
 }
+/// Meaning of a term in a particular interpretation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gloss {
     pub interpretation: Pin,
     pub meaning: String,
 }
+/// Case brief and vocabulary tailored to one principal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PersonalExplanation {
@@ -830,18 +935,21 @@ pub struct PersonalExplanation {
     pub detail: Vec<CaseArtifactView>,
     pub explored: Vec<CaseArtifactView>,
 }
+/// Verifier and receipt supporting an observed result.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ObservationAttestation {
     pub verifier: Pin,
     pub receipt: Pin,
 }
+/// Evidence linked to its verification record.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ObservationReceipt {
     pub evidence: Pin,
     pub attestation: ObservationAttestation,
 }
+/// Decision, predictions and verified observations for review.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutcomeView {
@@ -854,6 +962,7 @@ pub struct OutcomeView {
     #[serde(deserialize_with = "crate::unique_set")]
     pub unresolved: BTreeSet<String>,
 }
+/// Revision with its input pins and reasons for invalidation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DependencyNode {
@@ -866,6 +975,7 @@ pub struct DependencyNode {
     #[serde(deserialize_with = "crate::unique_set")]
     pub invalidated_by: BTreeSet<Pin>,
 }
+/// Revisions affected by a change to a source.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DependencyChange {
@@ -875,6 +985,7 @@ pub struct DependencyChange {
     #[serde(deserialize_with = "crate::unique_set")]
     pub review: BTreeSet<ObjectId>,
 }
+/// Available quantity over a time window with supporting evidence.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapacityBand {
@@ -884,6 +995,7 @@ pub struct CapacityBand {
     pub evidence: Pin,
     pub certainty: CapacityCertainty,
 }
+/// Existing reservation or allocation against a resource.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapacityCommitment {
@@ -903,12 +1015,14 @@ pub struct CapacitySnapshot {
     pub bands: Vec<CapacityBand>,
     pub commitments: Vec<CapacityCommitment>,
 }
+/// Specific option in a versioned case.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaseOptionRef {
     pub case: Pin,
     pub option: Pin,
 }
+/// Resources a principal would need for an option.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptionDemand {
@@ -916,6 +1030,7 @@ pub struct OptionDemand {
     pub principal: PrincipalRef,
     pub resources: Vec<ResourceUse>,
 }
+/// Feasibility of the demand within one interval.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum CapacityFinding {
@@ -924,6 +1039,7 @@ pub enum CapacityFinding {
     OverCapacity { minimum_shortfall: i64 },
     Unknown,
 }
+/// Resource usage and supporting evidence over one interval.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapacitySlice {
@@ -934,6 +1050,7 @@ pub struct CapacitySlice {
     pub commitments: Vec<Pin>,
     pub evidence: Vec<Pin>,
 }
+/// Findings grouped by interval for a particular snapshot.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapacityReport {
@@ -958,12 +1075,14 @@ pub struct CapacityAssumption {
     pub amount: Quantity,
     pub explanation: String,
 }
+/// Object identity paired with an exact revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, PartialOrd, Ord)]
 #[serde(deny_unknown_fields)]
 pub struct Pin {
     pub id: ObjectId,
     pub version: Version,
 }
+/// Principals and purpose covered by a policy revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Audience {
@@ -972,6 +1091,7 @@ pub struct Audience {
     pub purpose: Purpose,
     pub policy: Pin,
 }
+/// Authorship, timing and disclosure context of a claim.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provenance {
@@ -982,6 +1102,7 @@ pub struct Provenance {
     pub fresh_until: Option<TimePoint>,
     pub audience: Audience,
 }
+/// Claim with its source, dependencies and uncertainty.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Evidence {
@@ -1000,12 +1121,14 @@ pub struct Quantity {
     pub maximum: i64,
     pub unit: String,
 }
+/// Half-open interval in one clock domain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TimeWindow {
     pub start: TimePoint,
     pub end: TimePoint,
 }
+/// Demand for a resource during a time window.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceUse {
@@ -1014,6 +1137,7 @@ pub struct ResourceUse {
     pub window: TimeWindow,
     pub reservation: Option<Pin>,
 }
+/// Whether a business constraint can change and under what conditions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Adjustability {
@@ -1032,6 +1156,7 @@ pub struct BusinessConstraint {
     pub adjustability: Adjustability,
     pub controlling_authority: Option<PrincipalRef>,
 }
+/// Expected result and stated uncertainty of an option.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PredictedOutcome {
@@ -1040,6 +1165,7 @@ pub struct PredictedOutcome {
     pub uncertainty: String,
     pub evidence: Vec<Pin>,
 }
+/// Candidate choice including costs, assumptions and tradeoffs.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Alternative {
@@ -1052,6 +1178,7 @@ pub struct Alternative {
     pub constraints: Vec<Pin>,
     pub unknowns: Vec<String>,
 }
+/// Directed relation between pinned case records.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relationship {
@@ -1059,6 +1186,7 @@ pub struct Relationship {
     pub relation: Relation,
     pub to: Pin,
 }
+/// Principal and representatives involved in deliberation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Participant {
@@ -1069,6 +1197,7 @@ pub struct Participant {
     pub affected_responsibilities: Vec<String>,
     pub likely_knowledge: Vec<Pin>,
 }
+/// Required voices, quorum and decision authority for a case.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsensusPolicy {
@@ -1082,6 +1211,7 @@ pub struct ConsensusPolicy {
     #[serde(deserialize_with = "crate::unique_set")]
     pub decision_authority: BTreeSet<CallerId>,
 }
+/// Question, participants and criteria for closing a decision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionCase {
@@ -1099,19 +1229,28 @@ pub struct DecisionCase {
     pub recommendations: Vec<Pin>,
     pub decisions: Vec<Pin>,
 }
-/// ExchangeBook enforces messages, query_count, queued and context_bytes (per notice text and per complete strategy input in compact JSON bytes). The host meters spend and controls retries, backoff and no_progress.
+/// ExchangeBook enforces messages, query_count, queued and context_bytes. The host meters spend and controls retries, backoff and no_progress.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionLimits {
+    #[doc = "Maximum messages in the session."]
     pub messages: u64,
+    #[doc = "Work budget enforced by the host."]
     pub spend: u64,
+    #[doc = "Maximum queries in the session."]
     pub query_count: u64,
+    #[doc = "Maximum pending session deliveries per recipient."]
     pub queued: usize,
+    #[doc = "Maximum bytes per notice text and per complete strategy input serialized as compact JSON."]
     pub context_bytes: usize,
+    #[doc = "Retry allowance enforced by the host."]
     pub retries: u32,
+    #[doc = "Delay between retries in host units."]
     pub backoff: u64,
+    #[doc = "Host limit on iterations without progress."]
     pub no_progress: u32,
 }
+/// Versioned conversation state including participants, holds and active proposal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExchangeSession {
@@ -1131,6 +1270,7 @@ pub struct ExchangeSession {
     pub alternatives: Vec<Pin>,
     pub recommendations: BTreeMap<ObjectId, Pin>,
 }
+/// One attributed operation within a conversation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exchange {
@@ -1146,6 +1286,7 @@ pub struct Exchange {
     pub idempotency_key: String,
     pub payload: Pin,
 }
+/// Scalar, quantity or object reference used in an offer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum TermValue {
@@ -1155,6 +1296,7 @@ pub enum TermValue {
     Quantity(Quantity),
     Reference(Pin),
 }
+/// Exact terms offered to a specific set of participants.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Proposal {
@@ -1170,6 +1312,7 @@ pub struct Proposal {
     pub commitment_class: String,
     pub commitments: BTreeMap<PrincipalRef, BTreeMap<ResourceRef, u64>>,
 }
+/// Consent by one representative to a proposal revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Acceptance {
@@ -1180,6 +1323,7 @@ pub struct Acceptance {
     pub authority: Vec<MandateBinding>,
     pub at: TimePoint,
 }
+/// Matching acceptances of a proposal. Commitment requires a separate effect.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Agreement {
@@ -1187,6 +1331,7 @@ pub struct Agreement {
     pub proposal: Pin,
     pub acceptances: Vec<Acceptance>,
 }
+/// Criteria and dependencies for resolving a requirement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -1194,6 +1339,7 @@ pub struct Condition {
     pub dependencies: Vec<Pin>,
     pub resolution_criteria: String,
 }
+/// Suggested alternatives with conditions and outstanding questions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Recommendation {
@@ -1206,6 +1352,7 @@ pub struct Recommendation {
     pub roster: Pin,
     pub policy: Pin,
 }
+/// Position on a recommendation under a specific roster and policy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assessment {
@@ -1221,6 +1368,7 @@ pub struct Assessment {
     pub conditions: Vec<Condition>,
     pub stale_because: Vec<Pin>,
 }
+/// Preference recorded from an authenticated human.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HumanPosition {
@@ -1229,6 +1377,7 @@ pub struct HumanPosition {
     pub contribution: Pin,
     pub preference: String,
 }
+/// Human choice with rationale, evidence and dissent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionRecord {
@@ -1245,6 +1394,7 @@ pub struct DecisionRecord {
     pub at: TimePoint,
     pub supersedes: Option<Pin>,
 }
+/// Known, joint, disputed or unknown authorship.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Attribution {
@@ -1253,6 +1403,7 @@ pub enum Attribution {
     Disputed(Vec<Pin>),
     Unknown,
 }
+/// Shared content with origin, audience and correction history.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contribution {
@@ -1265,6 +1416,7 @@ pub struct Contribution {
     pub lineage: Vec<Pin>,
     pub correction_of: Option<Pin>,
 }
+/// Meaning assigned to a contribution and its assumptions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Interpretation {
@@ -1281,6 +1433,7 @@ pub struct Interpretation {
     pub disagreement: Option<Disagreement>,
     pub provenance: Provenance,
 }
+/// Work plan or task state for an evidence question.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationTask {
@@ -1300,6 +1453,7 @@ pub struct InvestigationTask {
     pub cursor: u64,
     pub completion: Option<InvestigationReceipt>,
 }
+/// Evidence and remaining uncertainty at completion.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationReceipt {
@@ -1308,6 +1462,7 @@ pub struct InvestigationReceipt {
     pub at: TimePoint,
     pub uncertainty: Vec<String>,
 }
+/// Authority, reservations and delivery history for a proposed effect.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActionRecord {
@@ -1323,6 +1478,7 @@ pub struct ActionRecord {
     pub provider_receipt: Option<Pin>,
     pub review_required: Vec<Pin>,
 }
+/// Comparison of predictions with observed results.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutcomeReview {
@@ -1353,12 +1509,19 @@ pub struct InvestigationFunding {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegistryEvent {
+    #[doc = "Wire version in force at execution."]
     pub contract_version: u32,
+    #[doc = "Authenticated identity supplied by the host."]
     pub caller: CallerId,
+    #[doc = "Clock reading on first successful application."]
     pub at: TimePoint,
+    #[doc = "Stable request key scoped to caller and operation."]
     pub key: String,
+    #[doc = "Exact accepted payload."]
     pub command: Command,
+    #[doc = "Original receipt checked during replay."]
     pub receipt: Receipt,
+    #[doc = "Optional investigation pledge update, omitted on ordinary commands."]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub funding: Option<InvestigationFunding>,
 }
@@ -1366,14 +1529,20 @@ pub struct RegistryEvent {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccessRequest {
+    #[doc = "Requested capability."]
     pub operation: Operation,
+    #[doc = "All affected resources, including keys of amounts."]
     #[serde(deserialize_with = "crate::unique_set")]
     pub resources: BTreeSet<ResourceRef>,
+    #[doc = "Principal audience for disclosure."]
     #[serde(deserialize_with = "crate::unique_set")]
     pub recipients: BTreeSet<PrincipalRef>,
+    #[doc = "Single authorized use of the data."]
     pub purpose: Purpose,
+    #[doc = "Requested integer quantity for each metered resource."]
     pub amounts: BTreeMap<ResourceRef, u64>,
 }
+/// Lifecycle mutation submitted to a registry.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Command {
@@ -1420,6 +1589,7 @@ pub struct OpenExchange {
     pub expires_at: TimePoint,
     pub limits: SessionLimits,
 }
+/// Participant operation on a conversation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum ExchangeCommand {
@@ -1470,6 +1640,7 @@ pub enum ExchangeCommand {
         disclosure: OutboundContent,
     },
 }
+/// Participant command bound to a session and mandate revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExchangeRequest {
@@ -1478,6 +1649,7 @@ pub struct ExchangeRequest {
     pub mandate: MandateBinding,
     pub command: ExchangeCommand,
 }
+/// Administrative change to a session by the trusted host.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum HostExchangeCommand {
@@ -1500,6 +1672,7 @@ pub enum HostExchangeCommand {
         resume: bool,
     },
 }
+/// New source revision with disclosure policy and dependencies.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceWrite {
@@ -1510,6 +1683,7 @@ pub struct SourceWrite {
     pub dependencies: Vec<Pin>,
     pub kind: EvidenceKind,
 }
+/// Request to disclose governed content to selected representatives.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SendMessage {
@@ -1522,6 +1696,7 @@ pub struct SendMessage {
     pub route: MessageRoute,
     pub content: OutboundContent,
 }
+/// Exact outbound text and audience submitted for review.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReviewDraft {
@@ -1537,6 +1712,7 @@ pub struct ReviewDraft {
     pub attribution: Attribution,
     pub expires_at: TimePoint,
 }
+/// Requested progress on an existing investigation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum InvestigationAction {
@@ -1554,6 +1730,7 @@ pub enum InvestigationAction {
     Fail,
     Cancel,
 }
+/// Open a plan or advance a task at its current revision.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum InvestigationCommand {
@@ -1565,6 +1742,7 @@ pub enum InvestigationCommand {
         action: InvestigationAction,
     },
 }
+/// Keyed investigation operation on behalf of a representative.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestigationRequest {
@@ -1580,6 +1758,7 @@ pub struct MakeDecision {
     pub rationale: String,
     pub supersedes: Option<Pin>,
 }
+/// Requested detail, vocabulary and areas to explore.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExplanationRequest {
@@ -1729,6 +1908,7 @@ impl Lifecycle {
         }
     }
 }
+/// Events accepted by the [SessionState] transition table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionEvent {
     Join,
@@ -1762,6 +1942,7 @@ impl SessionState {
         }
     }
 }
+/// Events accepted by the [ActionState] transition table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionEvent {
     Commit,

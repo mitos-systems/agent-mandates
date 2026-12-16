@@ -122,5 +122,5 @@ where
 }
 
 mod decode;
-pub use decode::decode;
+pub use decode::{DecodeError, decode, decode_detailed};
 pub mod typed;

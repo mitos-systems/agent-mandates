@@ -20,6 +20,7 @@ pub(crate) fn valid_quantity(quantity: &Quantity) -> Result<(), Error> {
     Ok(())
 }
 
+/// Hypothetical demand and assumptions against one capacity snapshot.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapacityScenario {
@@ -30,6 +31,7 @@ pub struct CapacityScenario {
     pub capacity_assumptions: Vec<CapacityAssumption>,
 }
 
+/// Feasibility findings paired with the assumptions used to calculate them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScenarioCapacityReport {

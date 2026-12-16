@@ -8,6 +8,18 @@ permissions:
   contents: read
 
 jobs:
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check minimum supported Rust version
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          cargo +1.85.0 check --workspace --all-targets --locked
+
   workspace:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -20,7 +32,10 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked
-          cargo run --locked -p agent-mandates --example delegation
+          RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+          for example in delegation disclosure negotiation replay dispatch; do
+            cargo run --locked -p agent-mandates --example "$example"
+          done
       - name: Check generated files and wire examples
         run: |
           python3 tools/generate.py --check

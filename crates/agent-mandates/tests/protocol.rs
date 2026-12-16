@@ -1293,3 +1293,26 @@ fn strategy_input_limits_the_combined_projection() {
     let input = f.with(|b, i, g| b.strategy_input(i, g, &actor("b"), &"session".into(), &context));
     assert_eq!(input, Err(Error::Limit));
 }
+
+#[test]
+fn strategy_input_accepts_exact_wire_size_and_rejects_one_less() {
+    let input = |limit| {
+        let mut f = Fixture::configured(ExchangeProfile::Bilateral, 64, 5, 64, "case", limit);
+        f.propose("a", "offer", 90, false);
+        f.source("evidence", 1, "quoted \"value\"".into());
+        f.with(|b, i, g| {
+            let context = i.prepare_context(
+                g,
+                &actor("b"),
+                &"b".into(),
+                &"exchange".into(),
+                vec![pin("evidence", 1)],
+            )?;
+            b.strategy_input(i, g, &actor("b"), &"session".into(), &context)
+        })
+    };
+    let expected = input(8192).unwrap();
+    let bytes = serde_json::to_vec(&expected).unwrap().len();
+    assert_eq!(input(bytes), Ok(expected));
+    assert_eq!(input(bytes - 1), Err(Error::Limit));
+}

@@ -1,4 +1,6 @@
+mod builder;
 use crate::*;
+pub use builder::MandateBuilder;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -25,6 +27,54 @@ struct Pledge {
 struct JournalMode {
     funding: Option<InvestigationFunding>,
     replay: bool,
+}
+
+/// Trusted host diagnostics for [Registry::apply_with_event]. Send only the
+/// stable [Error] to clients. These details can reveal registry occupancy.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum ApplyError {
+    #[error("request key already used for a different payload by this caller and operation")]
+    KeyConflict,
+    #[error("representative, mandate or actor already registered")]
+    IdentityConflict,
+    #[error("command receipt storage is full or reserved for cleanup")]
+    ReceiptCapacity,
+    #[error("retained representative storage is full")]
+    RetainedCapacity,
+    #[error("active representative limit reached for this registry or principal")]
+    ActiveCapacity,
+    #[error("insufficient available work units")]
+    InsufficientBudget,
+    #[error("request key is empty or exceeds the registry text limit")]
+    InvalidKey,
+    #[error(transparent)]
+    Rejected(#[from] Error),
+}
+
+impl From<ApplyError> for Error {
+    fn from(error: ApplyError) -> Self {
+        match error {
+            ApplyError::KeyConflict | ApplyError::IdentityConflict => Self::Conflict,
+            ApplyError::ReceiptCapacity
+            | ApplyError::RetainedCapacity
+            | ApplyError::ActiveCapacity
+            | ApplyError::InsufficientBudget => Self::Limit,
+            ApplyError::InvalidKey => Self::Invalid,
+            ApplyError::Rejected(error) => error,
+        }
+    }
+}
+
+/// Current host storage usage. Terminal representatives still occupy retained slots.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RegistryUsage {
+    /// Nonterminal representatives, including created and paused instances.
+    pub active_instances: usize,
+    /// All retained representatives.
+    pub retained_instances: usize,
+    /// Successful commands excluding retries.
+    pub command_receipts: usize,
 }
 
 /// Authoritative state only. Serializing this is a host backup, not a client
@@ -69,6 +119,50 @@ impl Registry {
         }
     }
 
+    /// Configured capacity bounds, including the hard receipt limit.
+    pub fn limits(&self) -> &Limits {
+        &self.limits
+    }
+
+    /// Host-only occupancy for admission planning. Allow a terminal command
+    /// for each active representative when budgeting remaining receipts.
+    pub fn usage(&self) -> RegistryUsage {
+        RegistryUsage {
+            active_instances: self
+                .representatives
+                .values()
+                .filter(|r| !r.lifecycle.terminal())
+                .count(),
+            retained_instances: self.representatives.len(),
+            command_receipts: self.commands.len(),
+        }
+    }
+
+    /// Receipt slots held for terminal transitions and investigation releases.
+    pub fn reserved_receipts(&self) -> usize {
+        self.usage()
+            .active_instances
+            .saturating_add(self.pledges.len())
+    }
+
+    /// Raise absolute storage bounds without evicting identities or retry history.
+    /// Host configuration only. Persist a new snapshot as the replay baseline
+    /// before accepting further commands. Decreasing either limit fails atomically.
+    pub fn grow_retention(
+        &mut self,
+        retained_instances: usize,
+        command_receipts: usize,
+    ) -> Result<(), Error> {
+        if retained_instances < self.limits.retained_instances
+            || command_receipts < self.limits.command_receipts
+        {
+            return Err(Error::Invalid);
+        }
+        self.limits.retained_instances = retained_instances;
+        self.limits.command_receipts = command_receipts;
+        Ok(())
+    }
+
     /// Host-only access for persistence/adapters. User views require checked projections.
     pub fn representative(&self, id: &RepresentativeId) -> Option<&Representative> {
         self.representatives.get(id)
@@ -98,10 +192,12 @@ impl Registry {
         key: &str,
         command: Command,
     ) -> Result<Receipt, Error> {
-        self.apply_command(caller, authority, now, key, command, JournalMode::default())
+        Ok(self.apply_command(caller, authority, now, key, command, JournalMode::default())?)
     }
 
-    /// Apply and expose the exact newly accepted event for a host journal.
+    /// Apply one command and return its receipt plus a journal event on first success.
+    /// A retry returns the original receipt and `None`. Persist new events together
+    /// with state and retain the historical authority separately for [Self::replay].
     pub fn apply_with_event(
         &mut self,
         caller: &CallerId,
@@ -109,7 +205,7 @@ impl Registry {
         now: &TimePoint,
         key: &str,
         command: Command,
-    ) -> Result<(Receipt, Option<RegistryEvent>), Error> {
+    ) -> Result<(Receipt, Option<RegistryEvent>), ApplyError> {
         self.record_event(caller, authority, now, key, command, None)
     }
 
@@ -121,7 +217,7 @@ impl Registry {
         key: &str,
         command: Command,
         funding: Option<InvestigationFunding>,
-    ) -> Result<(Receipt, Option<RegistryEvent>), Error> {
+    ) -> Result<(Receipt, Option<RegistryEvent>), ApplyError> {
         let before = self.commands.len();
         let receipt = self.apply_command(
             caller,
@@ -163,10 +259,10 @@ impl Registry {
         key: &str,
         command: Command,
         mode: JournalMode,
-    ) -> Result<Receipt, Error> {
+    ) -> Result<Receipt, ApplyError> {
         self.time(now)?;
         if key.is_empty() || key.len() > self.limits.text_bytes {
-            return Err(Error::Invalid);
+            return Err(ApplyError::InvalidKey);
         }
         if let Some(old) = self.commands.iter().find(|r| {
             &r.caller == caller && r.key == key && r.command.operation() == command.operation()
@@ -174,11 +270,11 @@ impl Registry {
             return if old.command == command && old.funding == mode.funding {
                 Ok(old.receipt.clone())
             } else {
-                Err(Error::Conflict)
+                Err(ApplyError::KeyConflict)
             };
         }
         if self.commands.len() >= self.limits.command_receipts {
-            return Err(Error::Limit);
+            return Err(ApplyError::ReceiptCapacity);
         }
         // Stage only the mutable state. Execution never edits prior receipts,
         // so even a long journal can stay in place until all checks succeed.
@@ -193,24 +289,18 @@ impl Registry {
         };
         if let Some(funding) = &mode.funding {
             let Command::Spend { id, amount, .. } = &command else {
-                return Err(Error::Invalid);
+                return Err(ApplyError::Rejected(Error::Invalid));
             };
             next.update_pledge(id, *amount, funding)?;
         }
         let receipt = next.execute(caller, authority, now, &command)?;
         // Each live representative can require its own terminal transition.
         // Historical v1 journals predate this admission rule.
-        if !mode.replay {
-            let live = next
-                .representatives
-                .values()
-                .filter(|r| !r.lifecycle.terminal())
-                .count();
-            if checked_count([self.commands.len(), 1, live, next.pledges.len()])?
+        if !mode.replay
+            && checked_count([self.commands.len(), 1, next.reserved_receipts()])?
                 > self.limits.command_receipts
-            {
-                return Err(Error::Limit);
-            }
+        {
+            return Err(ApplyError::ReceiptCapacity);
         }
         next.clock = now.clone();
         next.commands = std::mem::take(&mut self.commands);
@@ -269,12 +359,7 @@ impl Registry {
         if self.pledges.contains_key(&funding.task.id) {
             return Err(Error::Conflict);
         }
-        let live = self
-            .representatives
-            .values()
-            .filter(|r| !r.lifecycle.terminal())
-            .count();
-        if checked_count([self.commands.len(), live, self.pledges.len(), 1])?
+        if checked_count([self.commands.len(), self.reserved_receipts(), 1])?
             > self.limits.command_receipts
         {
             return Err(Error::Limit);
@@ -591,17 +676,17 @@ impl Registry {
         authority: &AuthoritySnapshot,
         now: &TimePoint,
         command: &Command,
-    ) -> Result<Receipt, Error> {
+    ) -> Result<Receipt, ApplyError> {
         let mut affected = Vec::new();
         let id = match command {
             Command::Spawn { actor, mandate: m } => {
                 if &m.issuer != caller {
-                    return Err(Error::Denied);
+                    return Err(Error::Denied.into());
                 }
                 if !authority.can_issue(&m.principal, caller) {
                     let binding = m.parent.as_ref().ok_or(Error::Denied)?;
                     if &self.by_mandate(&binding.id)?.actor != caller {
-                        return Err(Error::Denied);
+                        return Err(Error::Denied.into());
                     }
                 }
                 self.validate_mandate(m, authority, now)?;
@@ -609,7 +694,7 @@ impl Registry {
                     || actor.0.is_empty()
                     || actor.0.len() > self.limits.text_bytes
                 {
-                    return Err(Error::Invalid);
+                    return Err(Error::Invalid.into());
                 }
                 if self.representatives.contains_key(&m.representative)
                     || self
@@ -617,7 +702,7 @@ impl Registry {
                         .values()
                         .any(|r| r.mandate.id == m.id || &r.actor == actor)
                 {
-                    return Err(Error::Conflict);
+                    return Err(ApplyError::IdentityConflict);
                 }
                 let active: Vec<_> = self
                     .representatives
@@ -627,9 +712,11 @@ impl Registry {
                 if active.len() >= self.limits.active_instances
                     || active.iter().filter(|r| r.principal == m.principal).count()
                         >= self.limits.active_per_principal
-                    || self.representatives.len() >= self.limits.retained_instances
                 {
-                    return Err(Error::Limit);
+                    return Err(ApplyError::ActiveCapacity);
+                }
+                if self.representatives.len() >= self.limits.retained_instances {
+                    return Err(ApplyError::RetainedCapacity);
                 }
                 if let Some(parent) = &m.parent {
                     let parent_id = self.by_mandate(&parent.id)?.id.clone();
@@ -640,7 +727,7 @@ impl Registry {
                     parent.available_budget = parent
                         .available_budget
                         .checked_sub(m.budget)
-                        .ok_or(Error::Limit)?;
+                        .ok_or(ApplyError::InsufficientBudget)?;
                     parent.version = parent.version.next()?;
                     parent.prepared = None;
                     affected.push(parent_id);
@@ -649,7 +736,7 @@ impl Registry {
                     principal.available = principal
                         .available
                         .checked_sub(m.budget)
-                        .ok_or(Error::Limit)?;
+                        .ok_or(ApplyError::InsufficientBudget)?;
                 }
                 self.representatives.insert(
                     m.representative.clone(),
@@ -671,7 +758,7 @@ impl Registry {
                 let r = self.controlled(id, caller, authority, *expected, false)?;
                 let target = r.lifecycle.step(*to)?;
                 if target == Lifecycle::Expired && now.value < r.mandate.expires_at.value {
-                    return Err(Error::Invalid);
+                    return Err(Error::Invalid.into());
                 }
                 if !target.terminal() {
                     self.chain(id, authority, now, false)?;
@@ -700,7 +787,7 @@ impl Registry {
                     || m.parent.as_ref().map(|p| &p.id) != r.mandate.parent.as_ref().map(|p| &p.id)
                     || &m.issuer != caller
                 {
-                    return Err(Error::Invalid);
+                    return Err(Error::Invalid.into());
                 }
                 self.validate_mandate(m, authority, now)?;
                 let r = self.representatives.get_mut(id).ok_or(Error::Denied)?;
@@ -721,7 +808,7 @@ impl Registry {
                     || work.0.len() > self.limits.text_bytes
                     || context.keys().any(|x| x.0.len() > self.limits.text_bytes)
                 {
-                    return Err(Error::Limit);
+                    return Err(Error::Limit.into());
                 }
                 let r = self.representatives.get_mut(id).ok_or(Error::Denied)?;
                 r.version = r.version.next()?;
@@ -744,7 +831,7 @@ impl Registry {
                 r.available_budget = r
                     .available_budget
                     .checked_sub(*amount)
-                    .ok_or(Error::Limit)?;
+                    .ok_or(ApplyError::InsufficientBudget)?;
                 r.spent = r.spent.checked_add(*amount).ok_or(Error::Limit)?;
                 r.version = r.version.next()?;
                 r.prepared = None;

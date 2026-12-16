@@ -88,8 +88,8 @@ impl Command {
 }
 
 impl ExecutionMandate {
-    /// Reserve part of this mandate for a child. The registry rechecks scope,
-    /// current authority and available funding when the child actually spawns.
+    /// Draft a child with inherited scope. Narrow it before spawning.
+    /// The registry checks current authority and reserves work units at spawn.
     pub fn child(
         &self,
         id: MandateId,
@@ -155,6 +155,54 @@ impl ExchangeRequest {
                     version: revision.into(),
                 },
             },
+        }
+    }
+}
+
+impl Limits {
+    /// Starting bounds for a small registry. Review all fields before use.
+    /// Allows 8 live representatives, 32 retained identities and 256 commands.
+    pub fn small() -> Self {
+        Self {
+            active_instances: 8,
+            active_per_principal: 8,
+            retained_instances: 32,
+            command_receipts: 256,
+            delegation_depth: 2,
+            context_refs: 16,
+            text_bytes: 4096,
+            scope_entries: 32,
+        }
+    }
+}
+
+impl TimePoint {
+    /// Construct a tick in a host-defined clock domain.
+    pub fn new(domain: impl Into<ClockDomain>, value: u64) -> Self {
+        Self {
+            domain: domain.into(),
+            value,
+        }
+    }
+}
+
+impl Command {
+    /// Bind an actor to a new mandate. Activation is a separate transition.
+    pub fn spawn(actor: impl Into<CallerId>, mandate: ExecutionMandate) -> Self {
+        Self::Spawn {
+            actor: actor.into(),
+            mandate: Box::new(mandate),
+        }
+    }
+}
+
+impl Receipt {
+    /// Target the representative version returned by this receipt.
+    pub fn transition(&self, to: Lifecycle) -> Command {
+        Command::Transition {
+            id: self.representative.clone(),
+            expected: self.version,
+            to,
         }
     }
 }

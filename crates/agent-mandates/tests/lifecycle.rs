@@ -819,6 +819,149 @@ fn typed_child_reserves_funding_and_rejects_increasing_depth() {
 }
 
 #[test]
+fn only_new_commands_emit_events_and_conflicts_have_distinct_causes() {
+    let initial = registry();
+    let mut r = initial.clone();
+    let auth = authority();
+    let issue = |r: &mut Registry, key: &str, amount| {
+        r.apply_with_event(
+            &"human".into(),
+            &auth,
+            &time(2),
+            key,
+            spawn(mandate("a", amount)),
+        )
+    };
+    let (receipt, event) = issue(&mut r, "create", 20).unwrap();
+    let event = event.unwrap();
+    assert_eq!(event.at, time(2));
+    assert_eq!(initial.replay([(&event, &auth)]).unwrap(), r);
+    assert_eq!(issue(&mut r, "create", 20), Ok((receipt, None)));
+    assert_eq!(issue(&mut r, "create", 21), Err(ApplyError::KeyConflict));
+    assert_eq!(
+        issue(&mut r, "fresh", 20),
+        Err(ApplyError::IdentityConflict)
+    );
+    assert_eq!(issue(&mut r, "", 20), Err(ApplyError::InvalidKey));
+    assert_eq!(r.usage().command_receipts, 1);
+    assert_eq!(Error::from(ApplyError::IdentityConflict), Error::Conflict);
+    assert_eq!(
+        serde_json::to_string(&Error::Conflict).unwrap(),
+        r#""Conflict""#
+    );
+    assert!(!Error::Conflict.to_string().contains("key reused"));
+}
+
+#[test]
+fn full_registry_can_grow_then_close_without_losing_retries() {
+    let mut l = limits();
+    l.command_receipts = 3;
+    l.retained_instances = 1;
+    let mut r = Registry::new(time(0), l, [("principal".into(), 100)].into());
+    active(&mut r, "a", 40);
+    assert_eq!(
+        r.usage(),
+        RegistryUsage {
+            active_instances: 1,
+            retained_instances: 1,
+            command_receipts: 2
+        }
+    );
+    // A historical registry could fill the last slot before cleanup.
+    let mut legacy = serde_json::to_value(&r).unwrap();
+    legacy["limits"]["command_receipts"] = 2.into();
+    r = serde_json::from_value(legacy).unwrap();
+    let before = r.clone();
+    let close = Command::Transition {
+        id: "a".into(),
+        expected: Version(2),
+        to: Lifecycle::Completed,
+    };
+    let auth = authority();
+    assert_eq!(
+        r.apply_with_event(&"human".into(), &auth, &time(2), "close", close.clone()),
+        Err(ApplyError::ReceiptCapacity)
+    );
+    assert_eq!(r.grow_retention(0, 10), Err(Error::Invalid));
+    assert_eq!(r.grow_retention(2, 1), Err(Error::Invalid));
+    assert_eq!(r, before);
+    r.grow_retention(1, 4).unwrap();
+    let baseline: Registry = serde_json::from_slice(&serde_json::to_vec(&r).unwrap()).unwrap();
+    let (_, event) = r
+        .apply_with_event(&"human".into(), &auth, &time(2), "close", close)
+        .unwrap();
+    assert_eq!(baseline.replay([(&event.unwrap(), &auth)]).unwrap(), r);
+    assert_eq!(r.usage().active_instances, 0);
+    assert_eq!(
+        r.principal_budget(&"principal".into()).unwrap().available,
+        100
+    );
+    let issue = |r: &mut Registry, id: &str| {
+        r.apply_with_event(
+            &"human".into(),
+            &auth,
+            &time(3),
+            &format!("spawn-{id}"),
+            spawn(mandate(id, 40)),
+        )
+    };
+    assert_eq!(issue(&mut r, "b"), Err(ApplyError::RetainedCapacity));
+    r.grow_retention(2, 5).unwrap();
+    issue(&mut r, "b").unwrap();
+    assert!(issue(&mut r, "a").unwrap().1.is_none());
+    assert_eq!(r.limits().command_receipts, 5);
+    assert_eq!(r.reserved_receipts(), 1);
+    assert_eq!(r.usage().command_receipts, 4);
+}
+
+#[test]
+fn builder_checks_scope_authority_and_time_before_spawn() {
+    use agent_mandates::typed::{DelegationDepth, ExecutionBudget};
+    let mut r = registry();
+    let mut auth = authority();
+    auth.principals
+        .get_mut(&"principal".into())
+        .unwrap()
+        .version = Version(7);
+    let build = || {
+        MandateBuilder::new("grant", "principal", "human", "a", "Read", time(5))
+            .operations([Operation::Read])
+            .resource("resource")
+            .budget(ExecutionBudget(10))
+    };
+    assert_eq!(build().build(&r, &auth, &time(1)), Err(Error::Invalid));
+    assert_eq!(
+        build()
+            .purpose("p")
+            .depth(DelegationDepth(1))
+            .build(&r, &auth, &time(1)),
+        Err(Error::Invalid)
+    );
+    assert_eq!(
+        build().purpose("p").build(&r, &auth, &time(5)),
+        Err(Error::Denied)
+    );
+    let m = build().purpose("p").build(&r, &auth, &time(1)).unwrap();
+    assert_eq!(m.issuance_version, Version(7));
+    assert_eq!(r.usage().active_instances, 0);
+    auth.fresh = false;
+    assert_eq!(
+        build().purpose("p").build(&r, &auth, &time(1)),
+        Err(Error::Denied)
+    );
+    assert_eq!(
+        r.apply(
+            &"human".into(),
+            &auth,
+            &time(1),
+            "create",
+            Command::spawn("actor", m)
+        ),
+        Err(Error::Denied)
+    );
+}
+
+#[test]
 fn reserved_receipts_allow_cleanup_and_checkpoint_replay() {
     let mut l = limits();
     l.command_receipts = 3;

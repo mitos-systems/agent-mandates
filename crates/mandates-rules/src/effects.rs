@@ -13,6 +13,7 @@ pub trait EffectPolicy {
     -> Result<EffectTerms, Error>;
 }
 
+/// Host inputs for rechecking authority and resolving exact effect terms.
 pub struct EffectGate<'a> {
     pub registry: &'a Registry,
     pub authority: &'a AuthoritySnapshot,
@@ -33,6 +34,7 @@ pub enum DeliveryOutcome {
     Unknown,
 }
 
+/// Connector result for the original dispatch key, including reconciliation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeliveryObservation {
     pub connector: Pin,

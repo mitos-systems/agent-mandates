@@ -92,3 +92,39 @@ fn terminal_states_are_absorbing_and_unknown_delivery_only_reconciles() {
         }
     }
 }
+
+#[test]
+fn detailed_decode_reports_paths_and_preserves_strict_rejections() {
+    for (input, path, reason) in [
+        (
+            r#"{"Spend":{"id":"a","expected":1,"amount":"no"}}"#,
+            "$.Spend.amount",
+            "invalid type",
+        ),
+        (
+            r#"{"Spend":{"id":"a","expected":1}}"#,
+            "$.Spend",
+            "missing field",
+        ),
+        (
+            r#"{"Spend":{"id":"a","expected":1,"amount":1,"amount":2}}"#,
+            "$.Spend",
+            "duplicate member",
+        ),
+        (r#"{"Spend":["a",1,2]}"#, "$.Spend", "invalid type"),
+        (
+            r#"{"Spend":{"id":"a","expected":1,"amount":2}} {}"#,
+            "$",
+            "trailing",
+        ),
+    ] {
+        let err = decode_detailed::<Command>(input.as_bytes(), 1024).unwrap_err();
+        assert_eq!(err.path, path, "{err}");
+        assert!(err.reason.contains(reason), "{err}");
+        assert_eq!(err.error, Error::Invalid);
+        assert_eq!(decode::<Command>(input.as_bytes(), 1024), Err(err.error));
+    }
+    let err = decode_detailed::<Command>(b"{}", 1).unwrap_err();
+    assert_eq!(err.error, Error::Limit);
+    assert_eq!(err.path, "$");
+}
