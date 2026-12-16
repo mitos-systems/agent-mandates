@@ -24,11 +24,11 @@ The reader can inspect quotes and the desk retains 45 work units. Replace `deleg
 
 ## Embed the library
 
-For a sibling checkout add this dependency, adjusting the path relative to your manifest.
+To use the v0.1.0 release directly from GitHub, add this dependency to your manifest.
 
 ```toml
 [dependencies]
-agent-mandates = { path = "../agent-mandates/crates/agent-mandates" }
+agent-mandates = { git = "https://github.com/mitos-systems/agent-mandates", tag = "v0.1.0" }
 ```
 
 Start with `use agent_mandates::prelude::*;` for lifecycle commands. The [crate guide](crates/agent-mandates/src/lib.rs) shows a complete issue and activation flow. Run `cargo doc --open -p agent-mandates` to browse the API locally.
@@ -73,14 +73,6 @@ python3 tools/formal.py --check
 
 The final three commands require Python 3.10 or newer, rustfmt, the Python package `jsonschema` with Draft 2020-12 support, and TLC on PATH. See [conformance](spec/conformance/README.md) for the scope of the model checks.
 
-## Integration and distribution
+## License
 
-This repository has no runtime dependency on Coreframe or Mitos. For an existing Rust application importing `coreframe_representatives`, Cargo can alias the package during migration.
-
-```toml
-coreframe-representatives = { package = "agent-mandates", path = "../agent-mandates/crates/agent-mandates" }
-```
-
-This covers the common root-level rule API. Coreframe's native entity storage, namespace operations and kernel snapshot adapter remain in Coreframe. A host needing those operations must keep its adapter. The standalone registry stores the typed v1 state directly and retains the historical JSON projection.
-
-Package publication is disabled. See [provenance](PROVENANCE.md) before distributing this work.
+You may use Agent Mandates under either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
