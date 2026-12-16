@@ -1099,7 +1099,7 @@ pub struct DecisionCase {
     pub recommendations: Vec<Pin>,
     pub decisions: Vec<Pin>,
 }
-/// ExchangeBook enforces messages, query_count, queued and context_bytes. The host meters spend and controls retries, backoff and no_progress.
+/// ExchangeBook enforces messages, query_count, queued and context_bytes (per notice text and per complete strategy input in compact JSON bytes). The host meters spend and controls retries, backoff and no_progress.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionLimits {
@@ -1341,6 +1341,14 @@ pub struct WhatIf {
     pub assumptions: Vec<Evidence>,
     pub alternatives: Vec<Alternative>,
 }
+/// Host journal metadata for a task pledge. Version 1 opens the pledge. Later funded revisions debit or release it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InvestigationFunding {
+    pub task: Pin,
+    pub budget: u64,
+    pub release: bool,
+}
 /// A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1351,6 +1359,8 @@ pub struct RegistryEvent {
     pub key: String,
     pub command: Command,
     pub receipt: Receipt,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub funding: Option<InvestigationFunding>,
 }
 /// One structured access/effect request. Text cannot add a resource or audience.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

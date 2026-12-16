@@ -61,9 +61,15 @@ def schema(t):
     raise ValueError(t)
 
 
-def rust_fields(fields, visibility, defaults=()):
+def rust_fields(fields, visibility, defaults=(), omit_none=()):
+    for name in omit_none:
+        if not fields.get(name, "").startswith("Option<"):
+            raise ValueError(f"omit_none requires an optional field: {name}")
+
     def field(k, t):
         attr = "#[serde(default)]" if k in defaults else ""
+        if k in omit_none:
+            attr += '#[serde(skip_serializing_if = "Option::is_none")]'
         if t.startswith("BTreeSet<"):
             attr += '#[serde(deserialize_with = "crate::unique_set")]'
         return f"{attr}{visibility}{k}: {t}"
@@ -81,7 +87,7 @@ def definition(name, item):
     rust.append("#[derive(" + ", ".join(derives) + ")]")
     rust.append("#[serde(deny_unknown_fields)]")
     if "fields" in item:
-        rust.append("pub struct " + name + "{" + rust_fields(item["fields"], "pub ", item.get("defaults", ())) + "}")
+        rust.append("pub struct " + name + "{" + rust_fields(item["fields"], "pub ", item.get("defaults", ()), item.get("omit_none", ())) + "}")
         result = schema(item["fields"])
         for field in item.get("defaults", ()):
             result["required"].remove(field)

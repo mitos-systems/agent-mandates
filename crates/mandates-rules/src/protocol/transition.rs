@@ -372,18 +372,17 @@ impl ExchangeBook {
             envelope.route = MessageRoute::TargetedInquiry;
         }
         Self::check_queue(information, session, &envelope.recipients)?;
-        information.send_notice(gate, caller, &envelope.id.0.clone(), envelope.clone())?;
-        let text = information.sent_content(gate, &sender.id, &envelope.id)?;
-        if text.len() > session.record.limits.context_bytes {
-            return Err(Error::Limit);
-        }
-        if let ExchangeCommand::Propose { terms, .. } = &request.command {
-            let permitted: OfferTerms =
-                decode(text.as_bytes(), session.record.limits.context_bytes)?;
-            if &permitted != terms {
-                return Err(Error::Denied);
-            }
-        }
+        let offer = match &request.command {
+            ExchangeCommand::Propose { terms, .. } => Some(terms),
+            _ => None,
+        };
+        information.send_notice(
+            gate,
+            caller,
+            envelope,
+            session.record.limits.context_bytes,
+            offer,
+        )?;
         Ok(ExchangeReceipt {
             session: session.record.pin.clone(),
             object,

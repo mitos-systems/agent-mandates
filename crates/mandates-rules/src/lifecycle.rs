@@ -9,6 +9,22 @@ struct RecordedCommand {
     key: String,
     command: Command,
     receipt: Receipt,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    funding: Option<InvestigationFunding>,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Pledge {
+    representative: RepresentativeId,
+    version: Version,
+    budget: u64,
+    remaining: u64,
+}
+
+#[derive(Default)]
+struct JournalMode {
+    funding: Option<InvestigationFunding>,
+    replay: bool,
 }
 
 /// Authoritative state only. Serializing this is a host backup, not a client
@@ -23,6 +39,8 @@ pub struct Registry {
     principals: BTreeMap<PrincipalRef, PrincipalBudget>,
     representatives: BTreeMap<RepresentativeId, Representative>,
     commands: Vec<RecordedCommand>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pledges: BTreeMap<ObjectId, Pledge>,
 }
 
 impl Registry {
@@ -47,6 +65,7 @@ impl Registry {
                 .collect(),
             representatives: BTreeMap::new(),
             commands: Vec::new(),
+            pledges: BTreeMap::new(),
         }
     }
 
@@ -79,6 +98,72 @@ impl Registry {
         key: &str,
         command: Command,
     ) -> Result<Receipt, Error> {
+        self.apply_command(caller, authority, now, key, command, JournalMode::default())
+    }
+
+    /// Apply and expose the exact newly accepted event for a host journal.
+    pub fn apply_with_event(
+        &mut self,
+        caller: &CallerId,
+        authority: &AuthoritySnapshot,
+        now: &TimePoint,
+        key: &str,
+        command: Command,
+    ) -> Result<(Receipt, Option<RegistryEvent>), Error> {
+        self.record_event(caller, authority, now, key, command, None)
+    }
+
+    pub(crate) fn record_event(
+        &mut self,
+        caller: &CallerId,
+        authority: &AuthoritySnapshot,
+        now: &TimePoint,
+        key: &str,
+        command: Command,
+        funding: Option<InvestigationFunding>,
+    ) -> Result<(Receipt, Option<RegistryEvent>), Error> {
+        let before = self.commands.len();
+        let receipt = self.apply_command(
+            caller,
+            authority,
+            now,
+            key,
+            command,
+            JournalMode {
+                funding,
+                replay: false,
+            },
+        )?;
+        let event = self.commands.get(before).map(|record| RegistryEvent {
+            contract_version: self.contract_version,
+            at: now.clone(),
+            caller: record.caller.clone(),
+            key: record.key.clone(),
+            command: record.command.clone(),
+            receipt: record.receipt.clone(),
+            funding: record.funding.clone(),
+        });
+        Ok((receipt, event))
+    }
+
+    /// Start a journal suffix, keeping the newest `retain` retry records.
+    /// The host must retire older keys and persist this snapshot atomically.
+    /// Replay subsequent events from the checkpoint, never across it.
+    pub fn checkpoint_receipts(&mut self, retain: usize) -> usize {
+        let count = self.commands.len().saturating_sub(retain);
+        self.commands.drain(..count);
+        count
+    }
+
+    fn apply_command(
+        &mut self,
+        caller: &CallerId,
+        authority: &AuthoritySnapshot,
+        now: &TimePoint,
+        key: &str,
+        command: Command,
+        mode: JournalMode,
+    ) -> Result<Receipt, Error> {
         self.time(now)?;
         if key.is_empty() || key.len() > self.limits.text_bytes {
             return Err(Error::Invalid);
@@ -86,7 +171,7 @@ impl Registry {
         if let Some(old) = self.commands.iter().find(|r| {
             &r.caller == caller && r.key == key && r.command.operation() == command.operation()
         }) {
-            return if old.command == command {
+            return if old.command == command && old.funding == mode.funding {
                 Ok(old.receipt.clone())
             } else {
                 Err(Error::Conflict)
@@ -104,8 +189,29 @@ impl Registry {
             principals: self.principals.clone(),
             representatives: self.representatives.clone(),
             commands: Vec::new(),
+            pledges: self.pledges.clone(),
         };
+        if let Some(funding) = &mode.funding {
+            let Command::Spend { id, amount, .. } = &command else {
+                return Err(Error::Invalid);
+            };
+            next.update_pledge(id, *amount, funding)?;
+        }
         let receipt = next.execute(caller, authority, now, &command)?;
+        // Each live representative can require its own terminal transition.
+        // Historical v1 journals predate this admission rule.
+        if !mode.replay {
+            let live = next
+                .representatives
+                .values()
+                .filter(|r| !r.lifecycle.terminal())
+                .count();
+            if checked_count([self.commands.len(), 1, live, next.pledges.len()])?
+                > self.limits.command_receipts
+            {
+                return Err(Error::Limit);
+            }
+        }
         next.clock = now.clone();
         next.commands = std::mem::take(&mut self.commands);
         next.commands.push(RecordedCommand {
@@ -113,6 +219,7 @@ impl Registry {
             key: key.into(),
             command,
             receipt: receipt.clone(),
+            funding: mode.funding,
         });
         *self = next;
         Ok(receipt)
@@ -131,18 +238,114 @@ impl Registry {
                 return Err(Error::Invalid);
             }
             let before = next.commands.len();
-            let actual = next.apply(
+            let actual = next.apply_command(
                 &event.caller,
                 authority,
                 &event.at,
                 &event.key,
                 event.command.clone(),
+                JournalMode {
+                    funding: event.funding.clone(),
+                    replay: true,
+                },
             )?;
             if next.commands.len() == before || actual != event.receipt {
                 return Err(Error::Conflict);
             }
         }
         Ok(next)
+    }
+
+    pub(crate) fn restore_pledge(
+        &mut self,
+        id: &RepresentativeId,
+        funding: InvestigationFunding,
+        spent: u64,
+    ) -> Result<(), Error> {
+        let rep = self.representative(id).ok_or(Error::Denied)?;
+        if rep.lifecycle.terminal() {
+            return Ok(());
+        }
+        if self.pledges.contains_key(&funding.task.id) {
+            return Err(Error::Conflict);
+        }
+        let live = self
+            .representatives
+            .values()
+            .filter(|r| !r.lifecycle.terminal())
+            .count();
+        if checked_count([self.commands.len(), live, self.pledges.len(), 1])?
+            > self.limits.command_receipts
+        {
+            return Err(Error::Limit);
+        }
+        self.pledges.insert(
+            funding.task.id,
+            Pledge {
+                representative: id.clone(),
+                version: funding.task.version,
+                budget: funding.budget,
+                remaining: funding.budget.checked_sub(spent).ok_or(Error::Invalid)?,
+            },
+        );
+        Ok(())
+    }
+
+    // Pledges constrain new investigations across books. As in v1, ordinary
+    // work may consume budget independently. Every actual debit still goes
+    // through Spend, including all authority and balance checks.
+    fn update_pledge(
+        &mut self,
+        id: &RepresentativeId,
+        cost: u64,
+        change: &InvestigationFunding,
+    ) -> Result<(), Error> {
+        let task = &change.task;
+        if task.version == Version(1) {
+            if self.pledges.contains_key(&task.id) {
+                return Err(Error::Conflict);
+            }
+            if change.release || change.budget == 0 {
+                return Err(Error::Invalid);
+            }
+            let total = self
+                .pledges
+                .values()
+                .filter(|p| &p.representative == id)
+                .try_fold(change.budget, |sum, p| {
+                    sum.checked_add(p.remaining).ok_or(Error::Limit)
+                })?;
+            if total
+                > self
+                    .representative(id)
+                    .ok_or(Error::Denied)?
+                    .available_budget
+            {
+                return Err(Error::Limit);
+            }
+            self.pledges.insert(
+                task.id.clone(),
+                Pledge {
+                    representative: id.clone(),
+                    version: Version(0),
+                    budget: change.budget,
+                    remaining: change.budget,
+                },
+            );
+        }
+        let pledge = self.pledges.get_mut(&task.id).ok_or(Error::Stale)?;
+        if &pledge.representative != id
+            || pledge.version >= task.version
+            || pledge.budget != change.budget
+        {
+            return Err(Error::Stale);
+        }
+        pledge.version = task.version;
+        pledge.remaining = pledge.remaining.checked_sub(cost).ok_or(Error::Limit)?;
+        if change.release {
+            self.pledges.remove(&task.id);
+        }
+        Ok(())
     }
 
     fn controlled(
@@ -609,6 +812,7 @@ impl Registry {
             child.version = child.version.next()?;
             child.prepared = None;
         }
+        self.pledges.retain(|_, p| !ids.contains(&p.representative));
         if let Some(binding) = &r.mandate.parent {
             let parent_id = self.by_mandate(&binding.id)?.id.clone();
             let parent = self

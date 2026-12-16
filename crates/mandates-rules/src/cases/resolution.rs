@@ -37,7 +37,7 @@ impl CaseWorkspace {
         publication: &Pin,
         verifier: &dyn CaseEvidenceVerifier,
     ) -> Result<Pin, Error> {
-        self.import_checked(access, session, publication, Some(verifier), None)
+        self.import_checked(access, session, publication, Some(verifier), None, None)
     }
 
     pub(super) fn verify_resolution(

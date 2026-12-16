@@ -354,28 +354,20 @@ impl ExchangeBook {
             None,
             recipients,
         );
-        let mut next_information = information.clone();
-        Self::check_queue(&next_information, &session, &envelope.recipients)?;
-        next_information.send_notice(
+        Self::check_queue(information, &session, &envelope.recipients)?;
+        information.send_notice(
             gate,
             &creator.actor,
-            &envelope.id.0.clone(),
-            envelope.clone(),
+            envelope,
+            session.record.limits.context_bytes,
+            None,
         )?;
-        if next_information
-            .sent_content(gate, &creator.id, &envelope.id)?
-            .len()
-            > session.record.limits.context_bytes
-        {
-            return Err(Error::Limit);
-        }
         let receipt = ExchangeReceipt {
             session: session.record.pin.clone(),
             object: None,
             agreement: None,
         };
         self.sessions.insert(session.record.pin.id.clone(), session);
-        *information = next_information;
         Ok(self.record(caller, "open", key, digest, receipt, gate.now))
     }
 
@@ -534,31 +526,18 @@ impl ExchangeBook {
         {
             return Err(Error::Denied);
         }
-        let mut next = self.clone();
-        let mut next_information = information.clone();
-        let s = next
-            .sessions
-            .get_mut(&request.session)
-            .ok_or(Error::Denied)?;
+        // Only this session changes. The notice is the final fallible step.
+        let mut staged = session.clone();
         let receipt = Self::transition(
             &self.limits,
-            s,
-            &mut next_information,
+            &mut staged,
+            information,
             gate,
             caller,
             &request,
         )?;
-        next.record(
-            caller,
-            &operation_key,
-            key,
-            digest,
-            receipt.clone(),
-            gate.now,
-        );
-        *self = next;
-        *information = next_information;
-        Ok(receipt)
+        self.sessions.insert(request.session, staged);
+        Ok(self.record(caller, &operation_key, key, digest, receipt, gate.now))
     }
 
     fn target(

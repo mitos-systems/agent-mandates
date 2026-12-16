@@ -817,3 +817,82 @@ fn typed_child_reserves_funding_and_rejects_increasing_depth() {
     apply(&mut r, "child", cmd).unwrap();
     assert_eq!(r.representative(&"a".into()).unwrap().available_budget, 40);
 }
+
+#[test]
+fn reserved_receipts_allow_cleanup_and_checkpoint_replay() {
+    let mut l = limits();
+    l.command_receipts = 3;
+    let mut r = Registry::new(time(0), l, BTreeMap::from([("principal".into(), 100)]));
+    active(&mut r, "a", 40);
+    let spend = Command::Spend {
+        id: "a".into(),
+        expected: Version(2),
+        amount: 1,
+    };
+    let before = r.clone();
+    assert_eq!(apply(&mut r, "paid", spend.clone()), Err(Error::Limit));
+    assert_eq!(r, before);
+    let mut full = r.clone();
+    transition(&mut full, "a", Lifecycle::Revoked).unwrap();
+    assert_eq!(
+        full.principal_budget(&"principal".into())
+            .unwrap()
+            .available,
+        100
+    );
+
+    assert_eq!(r.checkpoint_receipts(1), 1);
+    let checkpoint = r.clone();
+    let caller = CallerId::from("human");
+    let auth = authority();
+    let activate = Command::Transition {
+        id: "a".into(),
+        expected: Version(1),
+        to: Lifecycle::Active,
+    };
+    let retry = r
+        .apply_with_event(&caller, &auth, &time(2), "a-Active-1", activate)
+        .unwrap();
+    assert!(retry.1.is_none());
+    let paid = r
+        .apply_with_event(&caller, &auth, &time(3), "paid", spend.clone())
+        .unwrap();
+    let retry = r
+        .apply_with_event(&caller, &auth, &time(4), "paid", spend)
+        .unwrap();
+    assert_eq!(retry.0, paid.0);
+    assert!(retry.1.is_none());
+    let event = paid.1.unwrap();
+    assert_eq!(event.at, time(3));
+    assert!(
+        serde_json::to_value(&event)
+            .unwrap()
+            .get("funding")
+            .is_none()
+    );
+    let revoke = r
+        .apply_with_event(
+            &caller,
+            &auth,
+            &time(5),
+            "end",
+            Command::Transition {
+                id: "a".into(),
+                expected: Version(3),
+                to: Lifecycle::Revoked,
+            },
+        )
+        .unwrap()
+        .1
+        .unwrap();
+    assert_eq!(
+        checkpoint
+            .replay([(&event, &auth), (&revoke, &auth)])
+            .unwrap(),
+        r
+    );
+    assert_eq!(
+        r.principal_budget(&"principal".into()).unwrap().available,
+        99
+    );
+}

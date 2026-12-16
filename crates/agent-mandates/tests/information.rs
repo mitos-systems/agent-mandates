@@ -37,6 +37,9 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::with_receipts(256)
+    }
+    fn with_receipts(receipts: usize) -> Self {
         let limits = Limits {
             active_instances: 16,
             active_per_principal: 8,
@@ -81,7 +84,7 @@ impl Fixture {
                 context_bytes: 1024,
                 text_bytes: 512,
                 selector_entries: 32,
-                receipts: 256,
+                receipts,
                 subscriptions: 64,
                 messages: 64,
                 mailbox_pending: 8,
@@ -1076,4 +1079,25 @@ fn host_can_retire_a_full_hidden_queue_and_stops_at_readable_mail() {
     assert_eq!(f.with(|i, g| i.retire_hidden(g, &reader)), Ok(1));
     assert_eq!(f.with(|i, g| i.retire_hidden(g, &reader)), Ok(0));
     assert_eq!(f.inbox("b")[0].sequence, 10);
+}
+
+#[test]
+fn cleanup_slots_survive_regular_writes_and_retries() {
+    // Five policies, one source, one review and two cleanup slots.
+    let mut f = Fixture::with_receipts(9);
+    f.post("a", "idea", 1, HumanInteractionKind::Idea, "private")
+        .unwrap();
+    f.with(|s, g| s.review_draft(g, &human("a"), "review", draft()))
+        .unwrap();
+    let before = f.space.clone();
+    assert_eq!(f.source("overflow", 1, "more", vec![]), Err(Error::Limit));
+    assert_eq!(f.space, before);
+    for _ in 0..2 {
+        f.with(|s, g| s.revoke_review(g, &human("a"), "stop", pin("review", 1)))
+            .unwrap();
+    }
+    f.with(|s, g| s.erase_source(g, &human("a").caller, "erase", pin("idea", 1)))
+        .unwrap();
+    assert_eq!(f.space.checkpoint_receipts(2), 7);
+    f.source("after", 1, "more", vec![]).unwrap();
 }

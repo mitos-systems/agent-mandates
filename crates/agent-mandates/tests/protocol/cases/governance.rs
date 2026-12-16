@@ -593,3 +593,82 @@ fn case_import_advances_the_clock() {
     f.now = time(2);
     assert_eq!(f.case_view(&cases, "a", &pin), Err(Error::Clock));
 }
+
+#[test]
+fn owner_can_transfer_a_recommendation_after_the_author_loses_scope() {
+    let mut f = Fixture::new(ExchangeProfile::Deliberation);
+    let mut cases = CaseWorkspace::new(pin("case", 1), 64);
+    f.configure_case(&mut cases, "a", definition()).unwrap();
+    f.publish_governed(&mut cases, "a", "option", &option("option", vec![]))
+        .unwrap();
+    f.publish_governed(&mut cases, "b", "recommendation", &recommendation(1))
+        .unwrap();
+    f.publish_governed(
+        &mut cases,
+        "d",
+        "vote",
+        &assessment("d", 1, 1, AssessmentStatus::Support),
+    )
+    .unwrap();
+    f.revise("b", |m| {
+        m.scope.operations.remove(&Operation::Propose);
+    });
+    assert!(f.case_view(&cases, "a", &pin("recommendation", 1)).is_err());
+    assert_eq!(
+        f.publish_governed(&mut cases, "c", "handover", &recommendation(2)),
+        Err(Error::Denied)
+    );
+    let mut doc = recommendation(1);
+    if let CaseArtifact::Recommendation(rec) = &mut doc.artifact {
+        rec.pin = pin("replacement", 1);
+    }
+    assert_eq!(
+        f.publish_governed(&mut cases, "c", "new-rec", &doc),
+        Err(Error::Conflict)
+    );
+    let publication = f
+        .view("c")
+        .objects
+        .into_iter()
+        .find(|o| {
+            o.author == RepresentativeId::from("c")
+                && o.text == serde_json::to_string(&recommendation(2)).unwrap()
+        })
+        .unwrap()
+        .pin;
+    let transfer = |cases: &mut CaseWorkspace, who: &str, case, previous| {
+        f.case_access("c", |access| {
+            cases.import_successor(
+                &access,
+                &"session".into(),
+                &publication,
+                &AuthenticatedHuman {
+                    caller: human(who),
+                    principal: who.into(),
+                },
+                &pin("case", case),
+                &pin("recommendation", previous),
+            )
+        })
+    };
+    let before = cases.clone();
+    assert_eq!(transfer(&mut cases, "d", 1, 1), Err(Error::Denied));
+    assert_eq!(transfer(&mut cases, "a", 2, 1), Err(Error::Stale));
+    assert_eq!(transfer(&mut cases, "a", 1, 2), Err(Error::Stale));
+    assert_eq!(cases, before);
+    let new = transfer(&mut cases, "a", 1, 1).unwrap();
+    assert_eq!(transfer(&mut cases, "a", 1, 1), Ok(new.clone()));
+    assert_eq!(
+        f.case_view(&cases, "a", &new).unwrap().author,
+        RepresentativeId::from("c")
+    );
+    assert!(f.consensus(&cases, 2).supporters.is_empty());
+    f.publish_governed(
+        &mut cases,
+        "d",
+        "vote-again",
+        &assessment("d", 2, 2, AssessmentStatus::Support),
+    )
+    .unwrap();
+    assert!(f.consensus(&cases, 2).supporters.contains(&"d".into()));
+}

@@ -139,7 +139,7 @@
     }
   },
   "SessionLimits": {
-    "doc": "ExchangeBook enforces messages, query_count, queued and context_bytes. The host meters spend and controls retries, backoff and no_progress.",
+    "doc": "ExchangeBook enforces messages, query_count, queued and context_bytes (per notice text and per complete strategy input in compact JSON bytes). The host meters spend and controls retries, backoff and no_progress.",
     "fields": {
       "messages": "u64",
       "spend": "u64",
@@ -376,7 +376,16 @@
       "alternatives": "Vec<Alternative>"
     }
   },
+  "InvestigationFunding": {
+    "doc": "Host journal metadata for a task pledge. Version 1 opens the pledge. Later funded revisions debit or release it.",
+    "fields": {
+      "task": "Pin",
+      "budget": "u64",
+      "release": "bool"
+    }
+  },
   "RegistryEvent": {
+    "omit_none": ["funding"],
     "doc": "A host journal entry for one accepted lifecycle command. Replay also requires the historical host authority.",
     "fields": {
       "contract_version": "u32",
@@ -384,7 +393,8 @@
       "at": "TimePoint",
       "key": "String",
       "command": "Command",
-      "receipt": "Receipt"
+      "receipt": "Receipt",
+      "funding": "Option<InvestigationFunding>"
     }
   }
 }
