@@ -58,6 +58,17 @@ The full API remains available at the crate root. The [typed helpers](crates/man
 - Persist the updated registry and each returned `Some(event)` together. A retry returns `None` for the event. Keep the historical authority separately. Persist pledge and spend events from `InvestigationBook::apply_with_event`. See [upgrading investigation books](spec/invariants.md#investigation-accounting-and-upgrade) before loading older snapshots.
 - Compare `registry.usage()` with `registry.limits()`. Include `registry.reserved_receipts()` when sizing space for cleanup. A host can call `grow_retention` to raise storage limits without losing retry history. Save a new snapshot as the [replay baseline](spec/invariants.md#atomicity-and-replay) after changing limits.
 
+## Development shells
+
+Run `nix develop` for Rust 1.100, rustfmt, Clippy, cargo-nextest, Python with jsonschema and TLC. To load this shell automatically with direnv, review `.envrc` and run `direnv allow` once.
+
+Use the MSRV shell to check all targets with Rust 1.85. The Miri shell pins a nightly compiler with matching Rust sources. Run the contract tests under Miri, or replace `-p agent-mandates --test contract` with `--workspace` for the full suite.
+
+```sh
+nix develop .#msrv -c cargo check --workspace --all-targets --locked
+nix develop .#miri -c cargo miri test --locked -p agent-mandates --test contract
+```
+
 ## Contract and checks
 
 The [contract source](spec/contracts/README.md), [generated reference](spec/contracts/reference.md), [JSON Schema](spec/contracts/mandates.schema.json) and [invariants](spec/invariants.md) describe v1. Generated artifacts are checked in. Builds require only Cargo and the Rust dependencies.
