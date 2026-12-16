@@ -1037,3 +1037,43 @@ fn sibling_representatives_do_not_inherit_private_conversations() {
     );
     assert!(f.ticket("a", vec![pin("private", 1)]).is_ok());
 }
+
+#[test]
+fn host_can_retire_a_full_hidden_queue_and_stops_at_readable_mail() {
+    let mut f = Fixture::new();
+    f.source("source", 1, "old", vec![]).unwrap();
+    for n in 0..8 {
+        f.send(message(
+            &format!("old-{n}"),
+            "a",
+            &["b"],
+            OutboundContent::Source(pin("source", 1)),
+        ))
+        .unwrap();
+    }
+    f.source("source", 2, "intermediate", vec![]).unwrap();
+    let reader = "b".into();
+    assert!(f.inbox("b").is_empty());
+    assert_eq!(f.with(|i, g| i.retire_hidden(g, &reader)), Ok(8));
+    for v in [2, 3] {
+        if v == 3 {
+            f.source("source", 3, "current", vec![]).unwrap();
+        }
+        f.send(message(
+            &format!("new-{v}"),
+            "a",
+            &["b"],
+            OutboundContent::Source(pin("source", v)),
+        ))
+        .unwrap();
+    }
+    f.authority.fresh = false;
+    assert_eq!(
+        f.with(|i, g| i.retire_hidden(g, &reader)),
+        Err(Error::Denied)
+    );
+    f.authority.fresh = true;
+    assert_eq!(f.with(|i, g| i.retire_hidden(g, &reader)), Ok(1));
+    assert_eq!(f.with(|i, g| i.retire_hidden(g, &reader)), Ok(0));
+    assert_eq!(f.inbox("b")[0].sequence, 10);
+}

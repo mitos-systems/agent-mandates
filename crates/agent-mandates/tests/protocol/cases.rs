@@ -474,3 +474,23 @@ fn exact_case_reads_do_not_retain_authority_or_erased_source_access() {
         Err(Error::Denied)
     );
 }
+
+#[test]
+fn unconfigured_case_clock_persists_and_only_advances_on_successful_import() {
+    let mut f = Fixture::new(ExchangeProfile::Deliberation);
+    let mut cases = CaseWorkspace::new(pin("case", 1), 8);
+    let first = f.publish_case("first-source", &evidence("first", 1), &["b"]);
+    let second = f.publish_case("second-source", &evidence("second", 1), &["b"]);
+    f.now = time(10);
+    let first_pin = f.import_case(&mut cases, &first).unwrap();
+    let mut restored: CaseWorkspace =
+        serde_json::from_slice(&serde_json::to_vec(&cases).unwrap()).unwrap();
+    f.now = time(9);
+    assert_eq!(f.case_view(&restored, "a", &first_pin), Err(Error::Clock));
+    assert_eq!(f.import_case(&mut restored, &second), Err(Error::Clock));
+    f.now = time(20);
+    assert!(f.import_case(&mut restored, &pin("missing", 1)).is_err());
+    assert_eq!(restored, cases);
+    f.now = time(10);
+    f.import_case(&mut restored, &second).unwrap();
+}

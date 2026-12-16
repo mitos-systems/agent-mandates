@@ -260,7 +260,9 @@ impl ExchangeBook {
                     | ExchangeOperation::Challenge
                     | ExchangeOperation::Assess
                     | ExchangeOperation::RequestInvestigation
-            ) {
+            ) || (*operation == ExchangeOperation::Propose
+                && view.profile == ExchangeProfile::Deliberation)
+            {
                 s.joined
                     .iter()
                     .filter(|id| **id != projection.representative)

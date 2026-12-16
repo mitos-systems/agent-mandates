@@ -579,3 +579,17 @@ fn correcting_an_assessment_still_requires_assessment_authority() {
             .contains(&PrincipalRef::from("d"))
     );
 }
+
+#[test]
+fn case_import_advances_the_clock() {
+    let (mut f, mut cases) = setup();
+    let mut doc = evidence("later", 1);
+    if let CaseArtifact::Evidence(e) = &mut doc.artifact {
+        e.provenance.recorded_at = time(10);
+    }
+    let p = f.publish_case("later-src", &doc, &["b"]);
+    f.now = time(10);
+    let pin = f.import_case(&mut cases, &p).unwrap();
+    f.now = time(2);
+    assert_eq!(f.case_view(&cases, "a", &pin), Err(Error::Clock));
+}

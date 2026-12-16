@@ -95,9 +95,19 @@ impl Registry {
         if self.commands.len() >= self.limits.command_receipts {
             return Err(Error::Limit);
         }
-        let mut next = self.clone();
+        // Stage only the mutable state. Execution never edits prior receipts,
+        // so even a long journal can stay in place until all checks succeed.
+        let mut next = Self {
+            contract_version: self.contract_version,
+            clock: self.clock.clone(),
+            limits: self.limits.clone(),
+            principals: self.principals.clone(),
+            representatives: self.representatives.clone(),
+            commands: Vec::new(),
+        };
         let receipt = next.execute(caller, authority, now, &command)?;
         next.clock = now.clone();
+        next.commands = std::mem::take(&mut self.commands);
         next.commands.push(RecordedCommand {
             caller: caller.clone(),
             key: key.into(),
@@ -251,7 +261,7 @@ impl Registry {
             .ok_or(Error::Denied)
     }
 
-    fn chain(
+    pub(crate) fn chain(
         &self,
         id: &RepresentativeId,
         authority: &AuthoritySnapshot,

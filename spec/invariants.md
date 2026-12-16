@@ -20,8 +20,16 @@ Read permission and permission to disclose to a recipient are separate checks. S
 
 In a bilateral session, participants must accept the same current proposal version. A counterproposal clears previous acceptances. The last acceptance revalidates the earlier ones. An agreement records consent. Resource reservation, human approval and connector delivery each require their own transition.
 
+`ExchangeBook` enforces the session's message count, query count, queue depth and context byte limit. The host runs the strategy loop and enforces `SessionLimits.spend`, `retries`, `backoff` and `no_progress`. Count actual work against the spend limit and use the original request key for a retry.
+
+Mailbox sequence numbers are stable. Acknowledging a visible delivery also retires earlier hidden deliveries for the same purpose. A readable delivery or another purpose blocks that advance. A trusted host can call `InformationSpace::retire_hidden` to permanently discard the hidden prefix, including when the queue is full. A paused sender can make a delivery temporarily unavailable. Wait for recovery if that mail must be retained.
+
+Investigation timers must fire before the task deadline. If a plan publication is erased, its owner can still cancel the task with the current case and mandate permissions. Cancellation frees the unspent pledge. It does not refund prior work.
+
 ## Effects
 
 The host resolves exact terms, evidence and current policy. The library checks funding across all representatives of the same principal. Commitment reserves units. Cancellation before dispatch or verified failure releases them. Unknown delivery holds them pending reconciliation. A successful delivery consumes them.
+
+When commitment requires approval, approve the planned action first. When only dispatch requires approval, the human may also review and approve the reserved action before dispatch. A review prepared before commitment must be refreshed if the action version has changed.
 
 The host must atomically persist each transition and any associated outbox data. Persist dispatch intent, revalidate under the host's authority lock, then contact the connector. Never initiate a second dispatch to resolve uncertainty. The library cannot guarantee exactly-once external delivery across a host or connector failure.

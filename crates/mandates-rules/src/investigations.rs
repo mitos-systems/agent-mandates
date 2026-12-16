@@ -103,15 +103,24 @@ impl InvestigationBook {
             verification: host.verification,
         };
         let header = cases.header(&access)?;
-        let plan = match &request.command {
-            InvestigationCommand::Open { plan } => plan.clone(),
-            InvestigationCommand::Advance { task, .. } => {
-                self.tasks.get(&task.id).ok_or(Error::Denied)?.plan.clone()
+        let (plan, cancellation) = match &request.command {
+            InvestigationCommand::Open { plan } => (plan.clone(), None),
+            InvestigationCommand::Advance { task, action } => {
+                let work = self.tasks.get(&task.id).ok_or(Error::Denied)?;
+                let cancel = matches!(action, InvestigationAction::Cancel);
+                (work.plan.clone(), cancel.then_some(&work.task))
             }
         };
-        let view = cases.work_reference(&access, &plan)?;
-        let CaseArtifact::Investigation(definition) = view.document.artifact else {
-            return Err(Error::Invalid);
+        // Cancellation only needs the original task binding. Its publication
+        // may have been erased while the unused budget is still pledged.
+        let (definition, current) = if let Some(task) = cancellation {
+            (task.clone(), false)
+        } else {
+            let view = cases.work_reference(&access, &plan)?;
+            let CaseArtifact::Investigation(definition) = view.document.artifact else {
+                return Err(Error::Invalid);
+            };
+            (definition, view.current)
         };
         let human_method = matches!(
             definition.method,
@@ -154,20 +163,13 @@ impl InvestigationBook {
         if self.retries.len() >= self.limits.receipts {
             return Err(Error::Limit);
         }
-        if !matches!(
-            &request.command,
-            InvestigationCommand::Advance {
-                action: InvestigationAction::Cancel,
-                ..
-            }
-        ) && host.now.value >= header.deadline.value
-        {
+        if cancellation.is_none() && host.now.value >= header.deadline.value {
             return Err(Error::Stale);
         }
         let mut next = self.clone();
         let mut work = match &request.command {
             InvestigationCommand::Open { .. } => {
-                if !view.current
+                if !current
                     || host.now.value >= definition.deadline.value
                     || definition.deadline.value > header.deadline.value
                 {
@@ -227,7 +229,7 @@ impl InvestigationBook {
                     return Err(Error::Invalid);
                 }
                 if !matches!(action, InvestigationAction::Cancel)
-                    && (!view.current
+                    && (!current
                         || work.case != header.pin
                         || host.now.value >= work.task.deadline.value)
                 {
@@ -259,7 +261,7 @@ impl InvestigationBook {
                             if at.domain != host.now.domain {
                                 return Err(Error::Clock);
                             }
-                            if at.value <= host.now.value || at.value > work.task.deadline.value {
+                            if at.value <= host.now.value || at.value >= work.task.deadline.value {
                                 return Err(Error::Invalid);
                             }
                         }
@@ -341,9 +343,9 @@ impl InvestigationBook {
             receipt: receipt.clone(),
         });
         next.clock = host.now.clone();
-        let mut next_registry = registry.clone();
+        // Registry::apply is atomic and is the final fallible step.
         if host.cost > 0 {
-            next_registry.apply(
+            registry.apply(
                 &rep.actor,
                 host.authority,
                 host.now,
@@ -355,7 +357,6 @@ impl InvestigationBook {
                 },
             )?;
         }
-        *registry = next_registry;
         *self = next;
         Ok(receipt)
     }

@@ -1,0 +1,36 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Rust workspace
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+          cargo run --locked -p agent-mandates --example delegation
+      - name: Check generated files and wire examples
+        run: |
+          python3 tools/generate.py --check
+          python3 -m venv "$RUNNER_TEMP/schema"
+          "$RUNNER_TEMP/schema/bin/pip" install jsonschema==4.26.0
+          "$RUNNER_TEMP/schema/bin/python" tools/schema.py
+      - name: Check bounded models and replay fixtures
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/tla2tools.jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $RUNNER_TEMP/tla2tools.jar" | sha256sum -c -
+          printf '%s\n' '#!/bin/sh' 'exec java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC "$@"' > "$RUNNER_TEMP/tlc"
+          chmod +x "$RUNNER_TEMP/tlc"
+          PATH="$RUNNER_TEMP:$PATH" python3 tools/formal.py --check

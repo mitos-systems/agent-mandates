@@ -784,3 +784,111 @@ fn shortening_the_case_deadline_requires_a_revised_investigation_plan() {
         Err(Error::Stale)
     );
 }
+
+#[test]
+fn cancellation_releases_pledged_budget_after_plan_erasure() {
+    let (mut f, mut cases, mut work) = setup_work();
+    for id in ["first", "next"] {
+        f.publish_governed(
+            &mut cases,
+            "a",
+            id,
+            &plan(id, actor("b"), InvestigationMethod::TechnicalTest, 50),
+        )
+        .unwrap();
+    }
+    let opened = f
+        .work(
+            &mut work,
+            &cases,
+            "b",
+            "open",
+            InvestigationCommand::Open {
+                plan: pin("first", 1),
+            },
+            0,
+        )
+        .unwrap();
+    f.with(|_, i, g| i.erase_source(g, &human("a"), "forget", pin("first", 1)))
+        .unwrap();
+    let command = advance(opened.clone(), InvestigationAction::Cancel);
+    assert_eq!(
+        f.work(&mut work, &cases, "c", "wrong-owner", command.clone(), 0),
+        Err(Error::Denied)
+    );
+    assert_eq!(
+        f.work(
+            &mut work,
+            &cases,
+            "b",
+            "start",
+            advance(opened, InvestigationAction::Start),
+            0
+        ),
+        Err(Error::Denied)
+    );
+    let cancel = f.work(&mut work, &cases, "b", "cancel", command.clone(), 0);
+    assert_eq!(cancel.as_ref().unwrap().version, Version(2));
+    assert_eq!(f.work(&mut work, &cases, "b", "cancel", command, 0), cancel);
+    f.work(
+        &mut work,
+        &cases,
+        "b",
+        "next",
+        InvestigationCommand::Open {
+            plan: pin("next", 1),
+        },
+        0,
+    )
+    .unwrap();
+}
+
+#[test]
+fn timer_must_fire_before_the_exclusive_task_deadline() {
+    let (mut f, mut cases, mut work) = setup_work();
+    f.publish_governed(
+        &mut cases,
+        "a",
+        "plan",
+        &plan("plan", actor("b"), InvestigationMethod::TechnicalTest, 8),
+    )
+    .unwrap();
+    let opened = f
+        .work(
+            &mut work,
+            &cases,
+            "b",
+            "open",
+            InvestigationCommand::Open {
+                plan: pin("plan", 1),
+            },
+            0,
+        )
+        .unwrap();
+    let started = f
+        .work(
+            &mut work,
+            &cases,
+            "b",
+            "start",
+            advance(opened, InvestigationAction::Start),
+            0,
+        )
+        .unwrap();
+    // No subscription can wake this task before the exclusive deadline.
+    let result = f.work(
+        &mut work,
+        &cases,
+        "b",
+        "wait",
+        advance(
+            started,
+            InvestigationAction::Wait {
+                subscriptions: vec![],
+                wake_at: Some(time(40)),
+            },
+        ),
+        0,
+    );
+    assert_eq!(result, Err(Error::Invalid));
+}

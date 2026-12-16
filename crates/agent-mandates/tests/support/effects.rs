@@ -37,7 +37,7 @@ impl EffectPolicy for Policy {
     }
 }
 
-pub fn fixture(approval: bool) -> (Registry, AuthoritySnapshot, EffectBook, Policy) {
+pub fn fixture(approval: &[Operation]) -> (Registry, AuthoritySnapshot, EffectBook, Policy) {
     let authority = AuthoritySnapshot {
         fresh: true,
         principals: BTreeMap::from([(
@@ -84,11 +84,7 @@ pub fn fixture(approval: bool) -> (Registry, AuthoritySnapshot, EffectBook, Poli
             constraints: AuthorityConstraints {
                 not_before: 0,
                 amount_ceilings: BTreeMap::from([("slots".into(), 5)]),
-                approval_required: if approval {
-                    BTreeSet::from([Operation::Commit, Operation::Dispatch])
-                } else {
-                    BTreeSet::new()
-                },
+                approval_required: approval.iter().cloned().collect(),
             },
             expires_at: time(100),
             parent: None,

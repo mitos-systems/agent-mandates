@@ -280,7 +280,11 @@ impl EffectBook {
             .entries
             .get_mut(&review.action.id)
             .ok_or(Error::Denied)?;
-        if record.action.state != ActionState::Planned {
+        // Dispatch-only approval can arrive after the reservation. Never
+        // replace the approval on which a commitment was made.
+        if record.action.state != ActionState::Planned
+            && !(record.action.state == ActionState::Authorized && record.approval.is_none())
+        {
             return Err(Error::Invalid);
         }
         record.approval = Some(EffectApproval {

@@ -472,12 +472,7 @@ impl ExchangeBook {
             .registry
             .representative(&request.representative)
             .ok_or(Error::Denied)?;
-        if &representative.actor != caller
-            || !session
-                .record
-                .participants
-                .contains(&request.representative)
-        {
+        if &representative.actor != caller {
             return Err(Error::Denied);
         }
         let operation = request.command.operation();
@@ -485,6 +480,15 @@ impl ExchangeBook {
         let (digest, old) = self.retry(caller, &operation_key, key, &request)?;
         if let Some(old) = old {
             return Ok(old);
+        }
+        // A successful deliberation withdrawal removes its own membership.
+        // Require membership only for a new transition.
+        if !session
+            .record
+            .participants
+            .contains(&request.representative)
+        {
+            return Err(Error::Denied);
         }
         if representative.mandate.id != request.mandate.id
             || representative.mandate.version != request.mandate.version
