@@ -12,6 +12,12 @@ Time uses a named domain and cannot move backwards within a store. The host supp
 
 A rejected lifecycle command leaves the registry, clock and receipts unchanged. The retry identity is the caller, operation and request key. A payload mismatch conflicts. A successful retry returns the old receipt without spending again. Retained receipt capacity is a hard bound.
 
+Use `Registry::apply_with_event` to distinguish a new event from a retry. For investigations, use `InvestigationBook::apply_with_event` to capture any registry spend. A zero-cost action can change the investigation book without changing the registry.
+
+Monitor `Registry::usage` against `Registry::limits`. Each new command takes one receipt, including a command to close a representative. Budget room for at least one terminal transition per live representative. Exhaustion blocks new commands while existing retries remain available. Terminal representatives still occupy identity slots.
+
+To extend retention, stop concurrent writers, call `Registry::grow_retention` with the new absolute identity and receipt limits, and durably checkpoint the resulting registry before resuming. The checkpoint begins the next replay interval. Retain the prior interval and its configuration for historical replay. Changing these host limits creates no command event. No keys or identities are evicted. With fixed storage, stop admitting work early enough to close outstanding representatives and archive the registry. Use a distinct registry namespace and reconcile funding in the host ledger before starting a new registry.
+
 For replay, store one `RegistryEvent` per newly applied command, with its caller, time, key, command, receipt and contract version. Keep authoritative historical issuance data independently. Supply events in order with those historical authority snapshots to `Registry::replay` on a known starting registry. It checks receipts and rejects duplicate entries. The host protects journal integrity, order and completeness. Replay cannot reconstruct an omitted history from receipts alone.
 
 ## Disclosure, evidence and agreement

@@ -11,6 +11,7 @@ pub struct AuthoritySnapshot {
     pub principals: BTreeMap<PrincipalRef, IssuanceAuthority>,
 }
 
+/// Current issuance version and authorized issuers for one principal.
 #[derive(Clone, Debug)]
 pub struct IssuanceAuthority {
     pub version: Version,
@@ -32,5 +33,26 @@ impl AuthoritySnapshot {
                 a.version == mandate.issuance_version
                     && (mandate.parent.is_some() || a.issuers.contains(&mandate.issuer))
             })
+    }
+}
+
+impl AuthoritySnapshot {
+    /// Describe one principal and issuer from freshly verified host data.
+    /// Use the full struct for multiple principals or unknown freshness.
+    pub fn fresh_single(
+        principal: impl Into<PrincipalRef>,
+        issuer: impl Into<CallerId>,
+        version: Version,
+    ) -> Self {
+        Self {
+            fresh: true,
+            principals: BTreeMap::from([(
+                principal.into(),
+                IssuanceAuthority {
+                    version,
+                    issuers: BTreeSet::from([issuer.into()]),
+                },
+            )]),
+        }
     }
 }

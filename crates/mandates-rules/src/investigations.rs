@@ -36,6 +36,7 @@ struct WorkRetry {
     receipt: Pin,
 }
 
+/// Investigation tasks, work receipts and pending source or timer notifications.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InvestigationBook {
     clock: TimePoint,
@@ -81,6 +82,18 @@ impl InvestigationBook {
         cases: &CaseWorkspace,
         request: InvestigationRequest,
     ) -> Result<Pin, Error> {
+        Ok(self.apply_with_event(registry, host, cases, request)?.0)
+    }
+
+    /// Return any new registry spend event alongside the task receipt. Free
+    /// actions and retries produce no event. Persist the book and registry together.
+    pub fn apply_with_event(
+        &mut self,
+        registry: &mut Registry,
+        host: &InvestigationHost<'_>,
+        cases: &CaseWorkspace,
+        request: InvestigationRequest,
+    ) -> Result<(Pin, Option<RegistryEvent>), Error> {
         self.time(host.now)?;
         if request.key.is_empty() || request.key.len() > 4096 {
             return Err(Error::Invalid);
@@ -155,7 +168,7 @@ impl InvestigationBook {
                 .into();
         if let Some(old) = self.retries.iter().find(|r| r.key == key) {
             return if old.digest == digest {
-                Ok(old.receipt.clone())
+                Ok((old.receipt.clone(), None))
             } else {
                 Err(Error::Conflict)
             };
@@ -344,21 +357,25 @@ impl InvestigationBook {
         });
         next.clock = host.now.clone();
         // Registry::apply is atomic and is the final fallible step.
-        if host.cost > 0 {
-            registry.apply(
-                &rep.actor,
-                host.authority,
-                host.now,
-                &format!("investigation:{}:{}", receipt.id.0, receipt.version.0),
-                Command::Spend {
-                    id: rep.id,
-                    expected: rep.version,
-                    amount: host.cost,
-                },
-            )?;
-        }
+        let event = if host.cost > 0 {
+            registry
+                .apply_with_event(
+                    &rep.actor,
+                    host.authority,
+                    host.now,
+                    &format!("investigation:{}:{}", receipt.id.0, receipt.version.0),
+                    Command::Spend {
+                        id: rep.id,
+                        expected: rep.version,
+                        amount: host.cost,
+                    },
+                )?
+                .1
+        } else {
+            None
+        };
         *self = next;
-        Ok(receipt)
+        Ok((receipt, event))
     }
 
     fn index(&mut self, work: &Work) {
@@ -369,8 +386,10 @@ impl InvestigationBook {
                     ids.remove(&old.task.pin.id);
                 }
             }
-            if let Some(at) = &old.wake_at
-                && let Some(ids) = self.timers.get_mut(&at.value)
+            if let Some(ids) = old
+                .wake_at
+                .as_ref()
+                .and_then(|at| self.timers.get_mut(&at.value))
             {
                 ids.remove(&old.task.pin.id);
             }

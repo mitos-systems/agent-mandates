@@ -53,6 +53,7 @@ struct Retry {
     receipt: ExchangeReceipt,
 }
 
+/// Session and retry history. Use [Self::project] for a participant view.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExchangeBook {
     #[serde(deserialize_with = "crate::lifecycle::contract_version")]
@@ -71,6 +72,7 @@ impl std::fmt::Debug for ExchangeBook {
     }
 }
 
+/// Host strategy that proposes a next step from a checked participant view.
 pub trait ExchangeStrategy {
     fn propose(&mut self, input: &ExchangeStrategyInput) -> Result<Option<ExchangeCommand>, Error>;
 }

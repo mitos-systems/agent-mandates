@@ -11,6 +11,8 @@ The JSON files below are the normative inputs. Field order is significant for th
 | [records](records.json) | Versioned domain records and registry journal events |
 | [machines](machines.json) | Total transition tables for representative lifecycle, session state and effect state |
 
+Each definition includes a `doc` summary for generated Rust documentation. Use `field_docs` to explain individual fields by name. These annotations do not change wire shapes.
+
 Each object has `fields`, `values` or `variants`. A field names a scalar, another definition or a container. The container notation describes JSON as follows.
 
 | Notation | JSON |

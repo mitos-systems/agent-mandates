@@ -2,6 +2,7 @@
 //! made decision, certifies its conclusions, reserves resources or dispatches.
 use super::*;
 
+/// Case and evidence presented to the host observation verifier.
 pub struct ObservationInput {
     pub case: DecisionCase,
     pub evidence: Evidence,
